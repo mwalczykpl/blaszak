@@ -454,7 +454,7 @@ function sizing(G){
   const spanP=alongX?G.W:G.D;
   const sP=P.PUR/1000;
   let qk=(snow+gRoof)*sP, qd=(1.5*snow+1.35*gRoof)*sP;               // kN/m = N/mm
-  let nd=beam(spanP,qk,qd,200,10);                                    // płatew ciągła
+  let nd=beam(spanP,qk,qd,200,8);                                     // płatew jednoprzęsłowa, ściana–ściana
   let sec=pick(nd.W,nd.I,40,40,2);
   add('purlin','Płatew dachowa',sec,spanP,'ugięcie L/200',
     Math.round(100*Math.max(nd.W/sec.W,nd.I/sec.I)),'rozstaw '+P.PUR+' mm, śnieg '+snow+' kN/m²');
@@ -472,7 +472,7 @@ function sizing(G){
   /* słup: parcie wiatru na pasmo o szerokości = rozstaw słupów */
   const H=P.H_ATT;
   qk=wind*(P.POST/1000); qd=1.5*qk;
-  nd=beam(H,qk,qd,150,10);
+  nd=beam(H,qk,qd,150,8);                         // słup przegubowo: podwalina–oczep
   sec=pick(nd.W,nd.I,40,40,2);
   add('post','Słup pośredni',sec,H,'parcie wiatru '+wind+' kN/m²',
     Math.round(100*Math.max(nd.W/sec.W,nd.I/sec.I)),'rozstaw '+P.POST+' mm');
@@ -489,7 +489,7 @@ function sizing(G){
 
   /* nadproże: pasmo blachy nad otworem + parcie wiatru; dach przenosi oczep */
   const hAbove=Math.max(400,P.H_ATT-1900);
-  qk=(wind+gWall)*(hAbove/1000/2+0.375); qd=1.5*wind*(hAbove/1000/2+0.375)+1.35*gWall*0.5;
+  qk=(wind+gWall)*(hAbove/1000/2+0.375); qd=(1.5*wind+1.35*gWall)*(hAbove/1000/2+0.375);
   nd=beam(maxOp,qk,qd,200,8);
   sec=pick(nd.W,nd.I,40,40,2);
   add('lintel','Nadproże nad otworem',sec,maxOp,'parcie wiatru na pasmo blachy nad otworem',
