@@ -1,0 +1,3066 @@
+<!DOCTYPE html>
+<html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Konfigurator Blaszaka</title>
+<style>
+:root{
+  --ground:#E6EAEC; --panel:#F7F9FA; --panel-2:#DBE1E4; --sunk:#CFD6DA;
+  --ink:#31373C; --ink-2:#5A646B; --ink-3:#828D95;
+  --line:#C4CBD0; --line-2:#A7B0B6; --line-strong:#7E888F;
+  --accent:#A9690B; --accent-soft:#F4E5C6; --on-accent:#FFF6E8;
+  --blue:#2E6285; --blue-soft:#DBE6EE;
+  --alert:#9E3A2E; --alert-soft:#F3DED9;
+  --sky-top:#DDE5EA; --sky-bot:#C2CBD1; --terrain:#AEB4A8;
+  --shadow:0 1px 2px rgba(20,28,34,.10), 0 8px 24px -14px rgba(20,28,34,.4);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --ground:#111417; --panel:#1A1E21; --panel-2:#242A2E; --sunk:#0C0E10;
+  --ink:#E4E9EB; --ink-2:#A8B3B9; --ink-3:#7A858C;
+  --line:#2E353A; --line-2:#414A50; --line-strong:#6A757C;
+  --accent:#DDA43F; --accent-soft:#372C15; --on-accent:#241803;
+  --blue:#7CB2D0; --blue-soft:#1B2A34;
+  --alert:#D8776A; --alert-soft:#32201D;
+  --sky-top:#262C31; --sky-bot:#15191B; --terrain:#33393A;
+  --shadow:0 1px 2px rgba(0,0,0,.5), 0 10px 30px -16px rgba(0,0,0,.9);
+}}
+:root[data-theme="dark"]{
+  --ground:#111417; --panel:#1A1E21; --panel-2:#242A2E; --sunk:#0C0E10;
+  --ink:#E4E9EB; --ink-2:#A8B3B9; --ink-3:#7A858C;
+  --line:#2E353A; --line-2:#414A50; --line-strong:#6A757C;
+  --accent:#DDA43F; --accent-soft:#372C15; --on-accent:#241803;
+  --blue:#7CB2D0; --blue-soft:#1B2A34;
+  --alert:#D8776A; --alert-soft:#32201D;
+  --sky-top:#262C31; --sky-bot:#15191B; --terrain:#33393A;
+  --shadow:0 1px 2px rgba(0,0,0,.5), 0 10px 30px -16px rgba(0,0,0,.9);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);
+  font-family:Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif;font-size:16px;line-height:1.6}
+.mono,.m{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.wrap{max-width:1460px;margin:0 auto;padding:36px 20px 80px}
+
+header{border-bottom:1px solid var(--line);padding-bottom:0;margin-bottom:22px}
+.htop{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;
+  padding-bottom:16px}
+.band{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:1px;margin:0;
+  background:var(--line);border-top:1px solid var(--line)}
+.band div{background:var(--ground);padding:9px 2px 11px}
+.band dt{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:9.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-3);margin:0 0 3px}
+.band dd{margin:0;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:14px;font-weight:600;
+  letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.eyebrow{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--ink-3)}
+h1{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:800;letter-spacing:-.03em;
+  font-size:clamp(26px,4.4vw,40px);line-height:1.03;margin:10px 0 0}
+h1 em{font-style:normal;color:var(--ink-3)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11px;letter-spacing:.08em;
+  text-transform:uppercase;padding:9px 14px;border:1px solid var(--line-2);background:var(--panel);
+  color:var(--ink);cursor:pointer;border-radius:2px}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.pri:hover{filter:brightness(1.10);color:var(--on-accent)}
+.btn.qt{border-color:transparent;color:var(--ink-3);padding:9px 9px}
+.btn.qt:hover{border-color:var(--line-2);color:var(--ink-2)}
+.btn[disabled]{opacity:.45;cursor:default}
+
+.stage{display:block}
+.viewport{position:relative;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);
+  height:min(76vh,880px);min-height:520px;overflow:hidden;touch-action:none}
+.viewport.big{position:fixed;inset:10px;z-index:60;aspect-ratio:auto;min-height:0;
+  box-shadow:0 0 0 100vmax color-mix(in srgb,var(--ground) 88%,transparent)}
+canvas{display:block;width:100%;height:100%;cursor:grab}
+canvas.drag{cursor:grabbing}
+.hud{position:absolute;left:10px;bottom:9px;font-family:ui-monospace,"SF Mono",Menlo,monospace;
+  font-size:10.5px;letter-spacing:.05em;color:var(--ink-2);pointer-events:none;
+  background:color-mix(in srgb,var(--panel) 82%,transparent);padding:4px 9px;border:1px solid var(--line)}
+.views{position:absolute;right:9px;top:56px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.views button{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10px;letter-spacing:.06em;
+  text-transform:uppercase;padding:5px 8px;border:1px solid var(--line-2);
+  background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--ink-2);cursor:pointer}
+.views button:hover{border-color:var(--accent);color:var(--accent)}
+.fail{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;color:var(--ink-2)}
+
+/* ---- panel sterowania ---- */
+.tbar{position:absolute;left:0;right:0;top:0;z-index:5;display:flex;align-items:stretch;gap:2px;
+  padding:5px 8px;background:color-mix(in srgb,var(--panel) 93%,transparent);
+  border-bottom:1px solid var(--line);overflow-x:auto;backdrop-filter:blur(6px)}
+.tbar button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:58px;
+  padding:5px 7px 4px;border:1px solid transparent;background:transparent;color:var(--ink-2);
+  cursor:pointer;font-family:ui-monospace,Menlo,monospace;font-size:8.5px;letter-spacing:.05em;
+  text-transform:uppercase;white-space:nowrap;border-radius:2px}
+.tbar button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5;
+  stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tbar button:hover{color:var(--ink);border-color:var(--line-2)}
+.tbar button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.tbar button[disabled]{opacity:.35;cursor:default}
+.tbar .sep{width:1px;background:var(--line-2);margin:4px 6px;flex:none}
+.cfg{position:absolute;left:8px;top:62px;z-index:6;width:304px;max-width:calc(100% - 16px);
+  max-height:calc(100% - 76px);overflow-y:auto;border:1px solid var(--line-2);
+  background:color-mix(in srgb,var(--panel) 97%,transparent);box-shadow:var(--shadow)}
+.cfg[hidden]{display:none}
+.lib{position:absolute;left:8px;top:62px;right:8px;z-index:7;max-height:calc(100% - 76px);
+  overflow-y:auto;border:1px solid var(--line-2);background:color-mix(in srgb,var(--panel) 97%,transparent);
+  box-shadow:var(--shadow);padding:12px}
+.lib[hidden]{display:none}
+.libtop{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:11px}
+.lib input[type=text]{flex:1;min-width:150px;padding:7px 9px;border:1px solid var(--line-2);
+  background:var(--panel);color:var(--ink);font-family:ui-monospace,Menlo,monospace;font-size:11.5px}
+.lib .lb{padding:7px 11px;border:1px solid var(--line-2);background:var(--panel);color:var(--ink-2);
+  font-family:ui-monospace,Menlo,monospace;font-size:10.5px;text-transform:uppercase;
+  letter-spacing:.06em;cursor:pointer;white-space:nowrap}
+.lib .lb:hover{border-color:var(--accent);color:var(--accent)}
+.lib .lb.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(216px,1fr));gap:10px}
+.card{border:1px solid var(--line);background:var(--panel);overflow:hidden;display:flex;flex-direction:column}
+.card.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--sunk);cursor:pointer}
+.card .ph{width:100%;aspect-ratio:16/9;display:grid;place-items:center;background:var(--sunk);
+  color:var(--ink-3);font-family:ui-monospace,Menlo,monospace;font-size:10px}
+.card .nm{width:100%;border:0;border-bottom:1px solid transparent;background:transparent;
+  color:var(--ink);font-family:ui-monospace,Menlo,monospace;font-size:12px;padding:7px 9px 3px}
+.card .nm:focus{outline:none;border-bottom-color:var(--accent)}
+.card .dt{padding:0 9px 7px;font-family:ui-monospace,Menlo,monospace;font-size:9.5px;color:var(--ink-3)}
+.card .act{display:flex;border-top:1px solid var(--line);margin-top:auto}
+.card .act button{flex:1;padding:6px 2px;border:0;border-right:1px solid var(--line);background:transparent;
+  color:var(--ink-3);font-family:ui-monospace,Menlo,monospace;font-size:9.5px;cursor:pointer;
+  text-transform:uppercase;letter-spacing:.04em}
+.card .act button:last-child{border-right:0}
+.card .act button:hover{background:var(--accent);color:var(--on-accent)}
+.card .act button.dg:hover{background:var(--alert);color:var(--panel)}
+.libwarn{border-left:3px solid var(--alert);background:var(--alert-soft);padding:9px 12px;
+  margin-bottom:10px;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--ink-2)}
+.libempty{padding:26px;text-align:center;color:var(--ink-3);
+  font-family:ui-monospace,Menlo,monospace;font-size:11.5px}
+.vp-drop{outline:2px dashed var(--accent);outline-offset:-8px}
+.band{margin-top:14px;border-top:1px solid var(--line)}
+details{border-bottom:1px solid var(--line)}
+details:last-child{border-bottom:none}
+summary{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:.13em;text-transform:uppercase;color:var(--ink-2);padding:11px 14px;cursor:pointer;
+  background:var(--panel-2);list-style:none;display:flex;justify-content:space-between;align-items:center;
+  position:sticky;top:0;z-index:2}
+summary b{font-family:ui-monospace,Menlo,monospace;font-size:9.5px;font-weight:600;color:var(--ink-3);
+  letter-spacing:.06em;margin-right:9px}
+details[open]>summary{border-bottom:1px solid var(--line);color:var(--ink)}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-family:ui-monospace,monospace;font-size:14px;color:var(--ink-3)}
+details[open] summary::after{content:"–"}
+summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.dbody{padding:12px 14px 15px}
+.row{margin:0 0 13px}.row:last-child{margin-bottom:0}
+.row>label:not(.tg),.rlab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;
+  font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10px;letter-spacing:.07em;
+  text-transform:uppercase;color:var(--ink-3);margin-bottom:5px}
+.row>label:not(.tg) b,.rlab b{font-size:12.5px;color:var(--ink);letter-spacing:0;font-variant-numeric:tabular-nums}
+.row>label.tg{justify-content:flex-start;text-transform:none;letter-spacing:0;font-size:11.5px;
+  color:var(--ink-2);margin:0;align-items:center}
+input[type=range]{width:100%;height:18px;-webkit-appearance:none;appearance:none;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--line-2)}
+input[type=range]::-moz-range-track{height:3px;background:var(--line-2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;
+  background:var(--accent);margin-top:-5px;border:none}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--accent);border:none}
+input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+input[type=range][disabled]::-webkit-slider-thumb{background:var(--line-2)}
+.seg{display:grid;grid-auto-flow:column;gap:3px}
+.seg button{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10.5px;padding:6px 2px;
+  border:1px solid var(--line-2);background:transparent;color:var(--ink-3);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.tg{display:flex;align-items:center;gap:9px;padding:5px 0;cursor:pointer;
+  font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11.5px;color:var(--ink-2)}
+.tg input{width:0;height:0;opacity:0;margin:0;padding:0;border:0;flex:none;
+  clip-path:inset(50%);overflow:hidden}
+.tg i{width:26px;height:15px;border-radius:8px;background:var(--line-2);position:relative;flex:none;transition:background .15s}
+.tg i::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;
+  background:var(--panel);transition:transform .15s}
+.tg input:checked + i{background:var(--accent)}
+.tg input:checked + i::after{transform:translateX(11px)}
+.tg input:focus-visible + i{outline:2px solid var(--accent);outline-offset:2px}
+.chk{display:grid;grid-template-columns:repeat(2,1fr);gap:2px 10px}
+select.sl{width:100%;padding:6px 8px;border:1px solid var(--line-2);background:var(--panel);
+  color:var(--ink);font-family:ui-monospace,Menlo,monospace;font-size:11.5px;border-radius:2px}
+select.sl:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.chk label{display:flex;align-items:center;gap:6px;font-family:ui-monospace,"SF Mono",Menlo,monospace;
+  font-size:11px;color:var(--ink-2);cursor:pointer}
+.chk input{accent-color:var(--accent);width:14px;height:14px}
+input[type=color]{width:100%;height:30px;padding:2px;border:1px solid var(--line-2);background:var(--panel);cursor:pointer}
+.hint{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10.5px;color:var(--ink-3);margin-top:6px;line-height:1.45}
+
+/* ---- dokument ---- */
+.doc{margin-top:34px}
+.doc h2{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:800;letter-spacing:-.03em;
+  font-size:clamp(22px,3vw,30px);margin:0;padding-top:14px;border-top:2px solid var(--ink)}
+.doc h3{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:700;font-size:16.5px;
+  letter-spacing:-.012em;margin:34px 0 10px;padding-top:10px;border-top:1px solid var(--line);
+  display:flex;align-items:baseline;gap:12px}
+.doc h3 b.hn{font-family:ui-monospace,Menlo,monospace;font-size:11px;font-weight:600;
+  color:var(--accent);letter-spacing:.08em;flex:none;padding-top:2px}
+.doc h2{letter-spacing:-.03em}
+.doc p{margin:0 0 12px;max-width:70ch}
+.tw{overflow-x:auto;margin:14px 0 20px;border:1px solid var(--line);background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:460px;font-size:14px}
+th,td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--ink-3);font-weight:600;background:var(--panel-2);white-space:nowrap}
+tbody tr:last-child td{border-bottom:none}
+td.n,th.n{text-align:right;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.p{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12.5px;white-space:nowrap}
+tfoot td{font-weight:700;background:var(--panel-2);border-top:1px solid var(--line-2)}
+tbody tr.grp td{background:var(--sunk);font-family:ui-monospace,"SF Mono",Menlo,monospace;
+  font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+figure{margin:18px 0 24px;background:var(--panel);border:1px solid var(--line-2);
+  box-shadow:0 1px 0 var(--line),0 10px 26px -20px rgba(20,28,34,.5)}
+figure .sc{overflow-x:auto}
+figure svg{display:block;width:100%;max-width:900px;min-width:380px;height:auto;margin:0 auto;background:var(--panel)}
+figcaption{border-top:1px solid var(--line);padding:9px 14px;font-size:12.5px;color:var(--ink-3);
+  font-family:ui-monospace,Menlo,monospace;letter-spacing:.02em}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:16px}
+.note{border-left:3px solid var(--blue);background:var(--blue-soft);padding:12px 15px;margin:18px 0;font-size:14.5px}
+.warn{border-left:3px solid var(--alert);background:var(--alert-soft);padding:12px 15px;margin:18px 0;font-size:14.5px}
+.note b.cl,.warn b.cl{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10px;letter-spacing:.12em;
+  text-transform:uppercase;display:block;margin-bottom:4px}
+.note b.cl{color:var(--blue)} .warn b.cl{color:var(--alert)}
+.note p:last-child,.warn p:last-child{margin-bottom:0}
+
+.doc ol.ml{margin:12px 0 18px;padding-left:22px}
+.doc ol.ml li{margin:0 0 9px;max-width:70ch}
+.dock{position:fixed;right:18px;bottom:18px;z-index:40;display:flex;align-items:center;gap:7px;
+  background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line-2);
+  padding:8px 10px;border-radius:3px;box-shadow:0 10px 30px -14px rgba(0,0,0,.5);
+  backdrop-filter:blur(6px)}
+.dock[hidden]{display:none}
+.dock span{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--ink-3);
+  padding-right:6px;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.dock span{display:none}}
+.ovl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.ovl rect.sel{fill:color-mix(in srgb,var(--accent) 14%,transparent);stroke:var(--accent);stroke-width:1.6}
+.ovl .hnd{fill:var(--panel);stroke:var(--accent);stroke-width:1.6;pointer-events:auto;cursor:grab}
+.ovl .hnd:hover{fill:var(--accent)}
+.ovl .ghost{fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:4 3;opacity:.55}
+.addmenu{position:absolute;z-index:8;background:var(--panel);border:1px solid var(--line-2);
+  box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:190px}
+.addmenu[hidden]{display:none}
+.addmenu button{text-align:left;padding:8px 12px;border:0;background:transparent;color:var(--ink-2);
+  font-family:ui-monospace,Menlo,monospace;font-size:11.5px;cursor:pointer}
+.addmenu button:hover{background:var(--accent);color:var(--on-accent)}
+.editbar{position:absolute;left:10px;top:10px;display:flex;gap:4px;z-index:3}
+.editbar button{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;letter-spacing:.06em;
+  text-transform:uppercase;padding:6px 9px;border:1px solid var(--line-2);
+  background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--ink-2);cursor:pointer}
+.editbar button:hover{border-color:var(--accent);color:var(--accent)}
+.editbar button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.editbar button[disabled]{opacity:.35;cursor:default}
+.viewport.edit canvas{cursor:default}
+.selinfo{position:absolute;right:10px;bottom:38px;z-index:3;
+  background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line-2);
+  padding:8px 11px;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--ink-2);
+  line-height:1.55;pointer-events:none;min-width:170px}
+.selinfo b{color:var(--ink);font-weight:600}
+.selinfo .delbtn{pointer-events:auto;display:block;margin-top:8px;width:100%;
+  padding:6px 8px;border:1px solid var(--alert);background:transparent;color:var(--alert);
+  font-family:ui-monospace,Menlo,monospace;font-size:11px;cursor:pointer;border-radius:2px}
+.selinfo .delbtn:hover{background:var(--alert);color:var(--panel)}
+.selinfo[hidden]{display:none}
+footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-3)}
+
+
+/* --- rysunki SVG --- */
+.out{fill:none;stroke:var(--ink);stroke-width:2}
+.hid{fill:none;stroke:var(--line-strong);stroke-width:1;stroke-dasharray:6 4}
+.mat{fill:var(--line-2);stroke:none}
+.mat2{fill:var(--line);stroke:none}
+.beam{stroke:var(--line-strong);stroke-width:5;fill:none;stroke-linecap:round}
+.dim{stroke:var(--blue);stroke-width:.9;fill:none}
+.acc{stroke:var(--accent);stroke-width:2;fill:none}
+.acc2{stroke:var(--accent);stroke-width:5;fill:none}
+.acc-f{fill:var(--accent)}
+.gls{stroke:var(--blue);stroke-width:4;fill:none}
+.gls-f{fill:var(--blue-soft);stroke:var(--ink);stroke-width:1.4}
+.door{fill:none;stroke:var(--accent);stroke-width:2}
+text.acc-t{fill:var(--accent);font-weight:600}
+text.t{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10px;fill:var(--ink-2)}
+text.dm{fill:var(--blue);font-weight:600}
+text.lbl{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:10.5px;font-weight:700;
+  fill:var(--ink-3);letter-spacing:.09em}
+
+@media print{
+  body{background:#fff;color:#000;font-size:11pt}
+  .stage,.acts,.noprint{display:none !important}
+  .wrap{max-width:none;padding:0}
+  .doc{margin-top:0}
+  figure,.tw{break-inside:avoid;box-shadow:none}
+  .doc h3{break-after:avoid}
+  table{min-width:0}
+  th,td{padding:4px 8px;font-size:9.5pt}
+}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="htop">
+    <div>
+      <div class="eyebrow">Konfigurator parametryczny · budynek gospodarczy</div>
+      <h1>Blaszak <em id="hTitle">3,60 × 4,00</em></h1>
+    </div>
+    <div class="acts noprint">
+      <button class="btn qt" id="bReset">Reset</button>
+      <button class="btn qt" id="bJson">.json</button>
+      <button class="btn qt" id="bMd">.md</button>
+      <button class="btn" id="bPdf">Rysunki .pdf</button>
+      <button class="btn pri" id="bHtml">Dokument .html</button>
+    </div>
+  </div>
+</header>
+
+<div class="stage noprint">
+  <div class="viewport" id="vp">
+    <canvas id="cv"></canvas>
+    <svg class="ovl" id="ovl" aria-hidden="true"></svg>
+    <nav class="tbar" id="tbar" aria-label="Narzędzia"></nav>
+    <div class="cfg" id="cfg" hidden></div>
+    <div class="lib" id="lib" hidden></div>
+    <input type="file" id="fImp" accept=".json,application/json" hidden>
+    <div class="views">
+      <button id="bBig" title="Powiększ podgląd">⤢</button>
+      <button data-view="eye">Z oczu</button>
+      <button data-view="iso">3/4</button>
+      <button data-view="wood">Drewutnia</button>
+      <button data-view="roof">Dach</button>
+    </div>
+    <div class="hud" id="hud">przeciągnij · kółko = zoom · prawy przycisk = przesuń</div>
+    <div class="selinfo" id="selinfo" hidden></div>
+  </div>
+</div>
+<dl class="band noprint" id="band">
+  <div><dt>zabudowa</dt><dd id="fArea">—</dd></div>
+  <div><dt>w świetle</dt><dd id="fClear">—</dd></div>
+  <div><dt>stal</dt><dd id="fSteel">—</dd></div>
+  <div><dt>blacha</dt><dd id="fSheet">—</dd></div>
+  <div><dt>drewutnia</dt><dd id="fWood">—</dd></div>
+  <div><dt>materiały</dt><dd id="fCost">—</dd></div>
+</dl>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="wd" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="9" stroke="var(--line-2)" stroke-width="2.4"/></pattern></defs></svg>
+<div class="doc" id="doc"></div>
+<div class="dock noprint" id="dock" hidden>
+  <span id="dockLbl">—</span>
+  <button class="btn qt" id="dTop">↑ Góra</button>
+  <button class="btn" id="dPdf">Rysunki .pdf</button>
+  <button class="btn pri" id="dHtml">Dokument .html</button>
+</div>
+
+<footer class="noprint">Model i zestawienia liczone z tego samego zestawu parametrów — zmiana suwaka zmienia geometrię i listę cięcia równocześnie.
+Ceny orientacyjne, zweryfikuj u dostawcy. Przy strefie śniegowej 4 lub nietypowym gruncie skonsultuj konstruktora.</footer>
+</div>
+
+<script>
+"use strict";
+/* ==========================================================================
+   PARAMETRY — jedyne źródło prawdy. Model 3D, rysunki, lista cięcia
+   i kosztorys liczą się z tego obiektu.  Wymiary w mm.
+   Osie:  X szerokość (0 = ściana lewa, +X = prawa)
+          Y wysokość (0 = poziom podłogi)
+          Z głębokość (0 = tył, +Z = front)
+   Ściany nazywane od strony, po której stoisz na zewnątrz: front / back / left / right.
+   „pos" otworu liczone wzdłuż ściany, od jej lewej krawędzi patrząc z zewnątrz.
+   ========================================================================== */
+const DEF={
+  W:2800, D:4000, H_ATT:2250, ATT_GAP:40,
+  SLOPE:5, SLOPE_DIR:'left',          // strona NISKA — tam schodzi woda i wisi rynna
+  OVER:0, EAVE:40,
+  WOOD_SIDE:'left', WOOD_D:800,       // 'none' wyłącza drewutnię
+  WOOD_POSTS:false, WOOD_DECK:true,   // podpory od strony otwartej / ruszt pod stosem
+  FOUND:'piles',                      // 'piles' = stopki śrubowe, 'ground' = wprost na gruncie
+  PUR:800, POST:1000, JOIST:600,
+  SNAP:true,                          // wymiary dociągane do fali blachy T7
+  SNOW:2, WIND:0.5,                   // strefa śniegowa 1–4, ciśnienie wiatru kN/m²
+  STEEL:'S235JR',
+  door:{wall:'front', pos:1775, w:1000, h:1980},
+  winF:{on:true, wall:'front', pos:2925, w:450, sill:150, h:1800},
+  vnt:{on:false, wall:'right', pos:2600, w:600, sill:950, h:600, ang:16},
+  cler:{front:false, back:false, left:false, right:true, h:330, drop:320, inset:300, seg:1200},
+  bat:{on:true, mode:'lamele', color:'#EFEDE6', pitch:95, w:40, d:38, y0:0,
+       // pole lameli liczone wzdłuż ściany; span 0 = do końca ściany
+       walls:{front:{on:true,pos:150,span:1475}, right:{on:false,pos:0,span:0},
+              back:{on:false,pos:0,span:0}, left:{on:false,pos:0,span:0}}},
+  vents:[{on:false, wall:'left', pos:3300, y:300},{on:true, wall:'back', pos:500, y:1650}],
+  /* elementy dodane ręcznie w trybie edycji — rosnąca lista */
+  extra:[],
+  /* gzyms attykowy (opaska wieńcząca) — pogrubienie obwodowe na szczycie ścian,
+     w jego podbitce chowa się listwa LED świecąca w dół po elewacji */
+  gz:{on:true, h:180, out:70, front:true, right:true, back:true, left:true},
+  led:{on:true, color:'#FFC98A', power:85},
+  /* kinkiety elewacyjne — typ decyduje o kształcie wiązki
+     updown = góra-dół, down = wąski downlight, wash = szeroki wachlarz,
+     lantern = latarnia dookoła, slit = pozioma szczelina                */
+  lamps:[{on:true, wall:'front', pos:2400, y:1950, type:'updown', color:'#FFD3A0', power:80},
+         {on:false, wall:'front', pos:600,  y:1950, type:'wash',   color:'#FFD3A0', power:70},
+         {on:false, wall:'right', pos:1200, y:1950, type:'lantern',color:'#FFE0B8', power:60}],
+  DAY:100,                            // % światła dziennego — 0 = noc
+  LOG:{rMin:34, rMax:68, gap:6, deck:150, inset:60, len:640},
+  SHEET_W:'T7', SHEET_R:'T18',        // profil ścienny i dachowy z katalogu PANELS / ROOFS
+  PROF:{T7:{pitch:183,base:121,rise:16,top:30,h:7}, T18:{pitch:100,base:46,rise:14,top:26,h:18}},
+  COL:{sheet:'#3B4146', trim:'#31373D', steel:'#5A6268', sill:'#4E565C',
+       osb:'#C6A472', glass:'#22333D', frost:'#93A3A9', dark:'#1E2225', gutter:'#343A40',
+       wood:['#9A6F42','#8B6039','#A87C4C','#7E5730'], woodEnd:'#D6B98A'}
+};
+let P=structuredClone(DEF);
+
+/* ==========================================================================
+   KATALOG PROFILI ZAMKNIĘTYCH ZE SZWEM, S235JR, EN 10219
+   a = wysokość przekroju [mm], b = szerokość, t = grubość ścianki
+   W, I liczone dla zginania względem osi mocnej (wysokość a)
+   ========================================================================== */
+const ZL_KG=6.2;                                   // zł/kg, profile czarne
+const CAT=[[20,20,2],[25,25,2],[30,30,2],[30,30,3],[40,20,2],[40,20,3],[40,30,2],[40,30,3],
+  [40,40,2],[40,40,3],[50,30,2],[50,30,3],[50,50,2],[50,50,3],[60,40,2],[60,40,3],[60,40,4],
+  [60,60,2],[60,60,3],[80,40,2],[80,40,3],[80,40,4],[80,60,3],[80,80,3],[100,50,3],[100,50,4],
+  [100,60,4],[120,60,4]].map(([a,b,t])=>{
+    const I=(b*Math.pow(a,3)-(b-2*t)*Math.pow(a-2*t,3))/12;
+    const Iz=(a*Math.pow(b,3)-(a-2*t)*Math.pow(b-2*t,3))/12;
+    const A=a*b-(a-2*t)*(b-2*t);
+    return {a,b,t,I,W:2*I/a,Iz,Wz:2*Iz/b,A,kg:A*7.85e-6*1000,
+            n:(a===b?'RK ':'RP ')+a+'×'+b+'×'+t, zl:A*7.85e-6*1000*ZL_KG};
+  }).sort((x,y)=>x.kg-y.kg);
+const PR=CAT;                                       // zgodność wsteczna
+
+const FYD=235, EMOD=210000;                         // N/mm²
+const SNOWKN=[0.7,0.9,1.2,1.6];                     // strefy śniegowe PL
+/* najlżejszy profil, który przechodzi na nośność i ugięcie, z minimum praktycznym */
+function pick(needW,needI,minA,minB,minT){
+  const c=CAT.find(p=>p.W>=needW && p.I>=needI && p.a>=(minA||0) && p.b>=(minB||0) && p.t>=(minT||2));
+  return c||CAT[CAT.length-1];
+}
+/* belka zginana: L [mm], qk [N/mm] charakterystyczne, qd obliczeniowe, limit ugięcia L/lim */
+function beam(L,qk,qd,lim,coef){
+  const c=coef||8;                                  // 8 = wolnopodparta, 10–12 = ciągła
+  return {W:qd*L*L/c/FYD, I:5*qk*Math.pow(L,4)*lim/(384*EMOD*L)};
+}
+/* dobór wszystkich przekrojów dla bieżącej geometrii */
+function sizing(G){
+  const snow=SNOWKN[Math.min(3,Math.max(0,Math.round(P.SNOW)-1))];   // kN/m²
+  const wind=P.WIND;                                                  // kN/m²
+  const gRoof=0.11, gWall=0.07;                                       // kN/m² blachy + własny
+  const out=[], S={};
+  const add=(key,role,sec,span,gov,util,note)=>{S[key]=sec;
+    out.push({role,sec,span:Math.round(span),gov,util,note});};
+
+  /* płatew: rozpiętość między liniami ścian, rozstaw P.PUR */
+  const alongX=(G.SD==='back'||G.SD==='front');
+  const spanP=alongX?G.W:G.D;
+  const sP=P.PUR/1000;
+  let qk=(snow+gRoof)*sP, qd=(1.5*snow+1.35*gRoof)*sP;               // kN/m = N/mm
+  let nd=beam(spanP,qk,qd,200,10);                                    // płatew ciągła
+  let sec=pick(nd.W,nd.I,40,40,2);
+  add('purlin','Płatew dachowa',sec,spanP,'ugięcie L/200',
+    Math.round(100*Math.max(nd.W/sec.W,nd.I/sec.I)),'rozstaw '+P.PUR+' mm, śnieg '+snow+' kN/m²');
+
+  /* oczep: przenosi reakcje płatwi na słupy, rozpiętość = rozstaw słupów */
+  const maxOp=Math.max(300,...SIDES.flatMap(k=>(G.holes[k]||[]).map(h=>h.w)));
+  const spanPl=Math.max(P.POST,maxOp);            // nad otworem oczep nie ma podparcia
+  qk=(qk*spanP/2)/P.PUR; qd=(qd*spanP/2)/P.PUR;   // reakcje płatwi rozłożone na mb oczepu
+  nd=beam(spanPl,qk,qd,200,10);
+  sec=pick(nd.W,nd.I,40,40,2);
+  add('plate','Oczep panelu ściennego',sec,spanPl,'reakcje płatwi między słupami',
+    Math.round(100*Math.max(nd.W/sec.W,nd.I/sec.I)),
+    'rozstaw słupów '+P.POST+' mm, najszerszy otwór '+Math.round(maxOp)+' mm');
+
+  /* słup: parcie wiatru na pasmo o szerokości = rozstaw słupów */
+  const H=P.H_ATT;
+  qk=wind*(P.POST/1000); qd=1.5*qk;
+  nd=beam(H,qk,qd,150,10);
+  sec=pick(nd.W,nd.I,40,40,2);
+  add('post','Słup pośredni',sec,H,'parcie wiatru '+wind+' kN/m²',
+    Math.round(100*Math.max(nd.W/sec.W,nd.I/sec.I)),'rozstaw '+P.POST+' mm');
+  S.cornerPost=pick(nd.W*1.4,nd.I*1.4,60,60,2);
+  out.push({role:'Słup narożny / ościeżnica',sec:S.cornerPost,span:Math.round(H),
+    gov:'sztywność narożnika i spoina montażowa',util:null,note:'minimum 60×60 niezależnie od wyniku'});
+
+  /* rygiel ścienny: parcie wiatru, pasmo 750 mm, rozpiętość = rozstaw słupów */
+  qk=wind*0.75; qd=1.5*qk;
+  nd=beam(P.POST,qk,qd,150,10);
+  sec=pick(nd.W,nd.I,40,20,2);
+  add('rail','Rygiel ścienny',sec,P.POST,'parcie wiatru na blachę T7',
+    Math.round(100*Math.max(nd.W/sec.W,nd.I/sec.I)),'poziomy co 750 mm');
+
+  /* nadproże: pasmo blachy nad otworem + parcie wiatru; dach przenosi oczep */
+  const hAbove=Math.max(400,P.H_ATT-1900);
+  qk=(wind+gWall)*(hAbove/1000/2+0.375); qd=1.5*wind*(hAbove/1000/2+0.375)+1.35*gWall*0.5;
+  nd=beam(maxOp,qk,qd,200,8);
+  sec=pick(nd.W,nd.I,40,40,2);
+  add('lintel','Nadproże nad otworem',sec,maxOp,'parcie wiatru na pasmo blachy nad otworem',
+    Math.round(100*Math.max(nd.W/sec.W,nd.I/sec.I)),'najszerszy otwór '+Math.round(maxOp)+' mm');
+
+  /* rygiel dolny / podwalina: rozpiętość między punktami podparcia */
+  const pileSp=(P.FOUND==='piles')?G.pileSpan:600;
+  qk=(1.5+0.35)*(G.W/1000/2); qd=(1.5*1.5+1.35*0.35)*(G.W/1000/2);
+  nd=beam(pileSp,qk,qd,300,10);
+  sec=pick(nd.W,nd.I,60,40,3);
+  add('sill','Rygiel dolny (podwalina)',sec,pileSp,'zginanie między podporami',
+    Math.round(100*Math.max(nd.W/sec.W,nd.I/sec.I)),
+    P.FOUND==='piles'?'rozstaw stopek':'oparcie ciągłe na podsypce');
+
+  /* legar podłogi */
+  qk=(1.5+0.2)*(P.JOIST/1000); qd=(1.5*1.5+1.35*0.2)*(P.JOIST/1000);
+  nd=beam(G.W,qk,qd,300,8);
+  sec=pick(nd.W,nd.I,40,40,2);
+  add('joist','Legar podłogi',sec,G.W,'ugięcie L/300 pod 150 kg/m²',
+    Math.round(100*Math.max(nd.W/sec.W,nd.I/sec.I)),'rozstaw '+P.JOIST+' mm');
+
+  if(S.joist.kg>2.8) out.push({role:'⚠ Legary podłogi',sec:null,span:G.W,
+    gov:'legar rozpięty na całą szerokość '+Math.round(G.W)+' mm',util:null,
+    note:'Jedna belka pośrednia na stopkach w osi domku dzieli rozpiętość na pół i pozwala zejść z legarów do RK 40×40×2. Kilka dodatkowych stopek jest tańsze niż cięższy profil na całej długości.'});
+  const other=(G.SD==='back'||G.SD==='front')?G.D:G.W;
+  if(spanP>other+50) out.push({role:'⚠ Kierunek spadku a płatwie',sec:null,span:spanP,
+    gov:'rozpiętość płatwi = '+Math.round(spanP)+' mm zamiast '+Math.round(other)+' mm',util:null,
+    note:'Blacha dachowa musi biec wzdłuż spadku, więc płatwie idą w poprzek. Przy spadku w bok rozpinają się na głębokość, a nie na szerokość — obrócenie spadku na przód lub tył zmniejszy przekrój płatwi.'});
+  S.leaf=CAT.find(p=>p.a===30&&p.b===30&&p.t===2);
+  out.push({role:'Rama skrzydła drzwi',sec:S.leaf,span:P.door.h,gov:'sztywność skrzydła',util:null,note:'—'});
+  return {S,list:out,snow,wind};
+}
+/* ==========================================================================
+   PANELE ELEWACYJNE I DACHOWE
+   Profil opisany czterema liczbami: rozstaw fali, płaska część, wznios,
+   grzbiet. „Rąbek stojący" to szerokie gładkie pole i wąska wysoka fałda;
+   trapez ma szeroki grzbiet i płytszą falę.
+   ========================================================================== */
+const PANELS={
+  T7 :{n:'Trapez T7',         pitch:183,base:121,rise:16,top:30,h:7,  zl:52,
+       o:'Klasyczna blacha elewacyjna, najtańsza, gęsty rytm fali.'},
+  T14:{n:'Trapez T14',        pitch:200,base:132,rise:18,top:32,h:14, zl:57,
+       o:'Głębsza fala, sztywniejsza — mniej faluje na dużych polach.'},
+  T20:{n:'Trapez T20',        pitch:222,base:150,rise:20,top:32,h:20, zl:62,
+       o:'Wyraźny rytm i duża sztywność, dobra na ściany powyżej 3 m.'},
+  R33:{n:'Rąbek stojący 333', pitch:333,base:298,rise:6, top:20,h:25, zl:118,
+       o:'Szerokie gładkie pole, wąski wysoki rąbek — wygląd współczesnych domków ogrodowych.'},
+  R53:{n:'Rąbek stojący 530', pitch:530,base:494,rise:6, top:20,h:25, zl:108,
+       o:'Najspokojniejszy rytm, duże gładkie płaszczyzny. Wymaga równego rusztu — każda fala jest widoczna.'},
+  P20:{n:'Panel gładki 200',  pitch:200,base:184,rise:4, top:8, h:12, zl:134,
+       o:'Wąskie deski z cienką fugą, wygląd elewacji panelowej. Najdroższy.'}
+};
+const ROOFS={
+  T18:{n:'Trapez T18',pitch:100,base:46, rise:14,top:26,h:18,zl:60},
+  T35:{n:'Trapez T35',pitch:207,base:120,rise:24,top:39,h:35,zl:74}
+};
+const PW=()=>PANELS[P.SHEET_W]||PANELS.T7;
+const PRf=()=>ROOFS[P.SHEET_R]||ROOFS.T18;
+const PL={front:'przednia', back:'tylna', left:'lewa', right:'prawa'};
+const PS={front:'przód', back:'tył', left:'lewa', right:'prawa'};
+const SIDES=['front','right','back','left'];
+
+/* ---------- matematyka ---------- */
+const V={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]], sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],
+  mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],
+  cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+  norm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l];}};
+function mIdent(){return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);}
+function mMul(a,b){const o=new Float32Array(16);
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s;}return o;}
+function mPersp(f,as,n,fa){const t=1/Math.tan(f/2),o=new Float32Array(16);
+  o[0]=t/as;o[5]=t;o[10]=(fa+n)/(n-fa);o[11]=-1;o[14]=2*fa*n/(n-fa);return o;}
+function mOrtho(l,r,b,t,n,f){const o=mIdent();o[0]=2/(r-l);o[5]=2/(t-b);o[10]=-2/(f-n);
+  o[12]=-(r+l)/(r-l);o[13]=-(t+b)/(t-b);o[14]=-(f+n)/(f-n);return o;}
+function mLook(e,c,up){const z=V.norm(V.sub(e,c)),x=V.norm(V.cross(up,z)),y=V.cross(z,x);
+  return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,
+    -(x[0]*e[0]+x[1]*e[1]+x[2]*e[2]),-(y[0]*e[0]+y[1]*e[1]+y[2]*e[2]),-(z[0]*e[0]+z[1]*e[1]+z[2]*e[2]),1]);}
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function srgb(hex){const n=parseInt(hex.slice(1),16);const f=v=>Math.pow(v/255,2.2);
+  return[f(n>>16&255),f(n>>8&255),f(n&255)];}
+
+/* ---------- prymitywy ---------- */
+function mesh(){return{p:[],n:[],c:[]};}
+function tri(M,a,b,c,nr,col,sp){for(const v of[a,b,c])M.p.push(v[0],v[1],v[2]);
+  for(let i=0;i<3;i++)M.n.push(nr[0],nr[1],nr[2]);
+  for(let i=0;i<3;i++)M.c.push(col[0],col[1],col[2],sp);}
+function quad(M,a,b,c,d,col,sp){const n=V.norm(V.cross(V.sub(b,a),V.sub(d,a)));
+  tri(M,a,b,c,n,col,sp);tri(M,a,c,d,n,col,sp);}
+function box(M,cx,cy,cz,sx,sy,sz,hex,sp,rx,rz){
+  const col=srgb(hex),hx=sx/2,hy=sy/2,hz=sz/2;
+  const ca=Math.cos(rx||0),sa=Math.sin(rx||0),cb=Math.cos(rz||0),sb=Math.sin(rz||0);
+  const Q=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(([i,j,k])=>{
+    const x=i*hx,y=j*hy,z=k*hz, y2=y*ca-z*sa, z2=y*sa+z*ca;
+    return[cx+(x*cb-y2*sb), cy+(x*sb+y2*cb), cz+z2];});
+  for(const f of [[4,5,6,7],[1,0,3,2],[0,4,7,3],[5,1,2,6],[3,7,6,2],[0,1,5,4]])
+    quad(M,Q[f[0]],Q[f[1]],Q[f[2]],Q[f[3]],col,sp);
+}
+/* płyta z 4 dowolnych narożników, wyciągnięta o t wzdłuż -N */
+function slab(M,c4,t,N,hex,sp){
+  const col=srgb(hex), b=c4.map(p=>V.sub(p,V.mul(N,t)));
+  quad(M,c4[0],c4[1],c4[2],c4[3],col,sp); quad(M,b[3],b[2],b[1],b[0],col,sp);
+  for(let i=0;i<4;i++){const j=(i+1)%4; quad(M,c4[i],b[i],b[j],c4[j],col,sp);}
+}
+function cyl(M,A,B,r,seg,hex,sp,capHex,a0,a1){
+  const col=srgb(hex),cap=srgb(capHex||hex); a0=a0||0; a1=(a1===undefined)?Math.PI*2:a1;
+  const ax=V.norm(V.sub(B,A)); const up=Math.abs(ax[1])>0.9?[1,0,0]:[0,1,0];
+  const u=V.norm(V.cross(up,ax)), v=V.cross(ax,u);
+  const ring=(C,t)=>{const a=a0+(a1-a0)*t;
+    return V.add(C,V.add(V.mul(u,Math.cos(a)*r),V.mul(v,Math.sin(a)*r)));};
+  for(let i=0;i<seg;i++){const t0=i/seg,t1=(i+1)/seg;
+    quad(M,ring(A,t0),ring(A,t1),ring(B,t1),ring(B,t0),col,sp);}
+  if(a1-a0>6.2) for(let i=0;i<seg;i++){const t0=i/seg,t1=(i+1)/seg;
+    tri(M,A,ring(A,t1),ring(A,t0),V.mul(ax,-1),cap,sp);
+    tri(M,B,ring(B,t0),ring(B,t1),ax,cap,sp);}
+}
+function corr(M,o,U,Vv,N,u0,u1,v0,v1,prof,hex,sp){
+  const col=srgb(hex),pitch=prof.pitch;
+  const bp=[prof.base,prof.base+prof.rise,prof.base+prof.rise+prof.top,pitch];
+  const hAt=u=>{let s=((u%pitch)+pitch)%pitch;
+    if(s<=bp[0])return 0; if(s<=bp[1])return prof.h*(s-bp[0])/prof.rise;
+    if(s<=bp[2])return prof.h; return prof.h*(bp[3]-s)/prof.rise;};
+  const cuts=new Set([u0,u1]);
+  for(let k=Math.floor(u0/pitch)-1;k*pitch<u1+pitch;k++) for(const b of [0,...bp]){
+    const u=k*pitch+b; if(u>u0+1e-6&&u<u1-1e-6) cuts.add(u);}
+  const us=[...cuts].sort((a,b)=>a-b);
+  const f0=typeof v0==='function'?v0:()=>v0, f1=typeof v1==='function'?v1:()=>v1;
+  const pt=(u,v,h)=>[o[0]+U[0]*u+Vv[0]*v+N[0]*h,o[1]+U[1]*u+Vv[1]*v+N[1]*h,o[2]+U[2]*u+Vv[2]*v+N[2]*h];
+  for(let i=0;i<us.length-1;i++){
+    const ua=us[i],ub=us[i+1]; if(ub-ua<1e-4)continue;
+    const ha=hAt(ua),hb=hAt(ub), a0=f0(ua),a1v=f1(ua),b0=f0(ub),b1=f1(ub);
+    if(a1v-a0<1&&b1-b0<1)continue;
+    quad(M,pt(ua,a0,ha),pt(ub,b0,hb),pt(ub,b1,hb),pt(ua,a1v,ha),col,sp);
+  }
+}
+/* dzieli ścianę na pasy omijające otwory */
+function bands(u0,u1,holes,bot,top,extra){
+  const cuts=new Set([u0,u1]);
+  for(const e of (extra||[])) if(e>u0&&e<u1) cuts.add(e);
+  for(const o of holes){const a=o.pos,b=o.pos+o.w;
+    if(a>u0&&a<u1)cuts.add(a); if(b>u0&&b<u1)cuts.add(b);}
+  const us=[...cuts].sort((a,b)=>a-b), out=[];
+  for(let i=0;i<us.length-1;i++){
+    const a=us[i],b=us[i+1],mid=(a+b)/2;
+    const cov=holes.filter(o=>mid>o.pos&&mid<o.pos+o.w).sort((x,y)=>x.sill-y.sill);
+    let v=bot; const bd=[];
+    for(const o of cov){ if(o.sill>v+1) bd.push([v,o.sill]); v=Math.max(v,o.sill+o.h); }
+    bd.push([v,top]); out.push({a,b,bd});
+  }
+  return out;
+}
+
+/* ==========================================================================
+   GEOMETRIA POCHODNA — z niej korzystają model 3D, rysunki i zestawienia
+   ========================================================================== */
+function derive(){
+  const W=P.W, D=P.D, WS=P.WOOD_SIDE, WD=(WS==='none')?0:P.WOOD_D, hasW=WD>50;
+  const bx0=(hasW&&WS==='left')?-WD:0, bx1=(hasW&&WS==='right')?W+WD:W;
+  const bz0=(hasW&&WS==='back')?-WD:0, bz1=(hasW&&WS==='front')?D+WD:D;
+  const SD=P.SLOPE_DIR, sl=P.SLOPE/100, HI=P.H_ATT-P.ATT_GAP;
+  const span=(SD==='back'||SD==='front')?(bz1-bz0):(bx1-bx0);
+  const LO=HI-sl*span;
+  const roofH=(x,z)=>SD==='back'?HI-sl*(bz1-z):SD==='front'?HI-sl*(z-bz0)
+    :SD==='left'?HI-sl*(bx1-x):HI-sl*(x-bx0);
+  const GY=P.FOUND==='piles'?-220:-60;
+  const WL={front:{o:[bx0,0,bz1],U:[1,0,0],N:[0,0,1],len:bx1-bx0},
+            back :{o:[bx1,0,bz0],U:[-1,0,0],N:[0,0,-1],len:bx1-bx0},
+            right:{o:[bx1,0,bz1],U:[0,0,-1],N:[1,0,0],len:bz1-bz0},
+            left :{o:[bx0,0,bz0],U:[0,0,1],N:[-1,0,0],len:bz1-bz0}};
+  const PD=44, ROOFD=60, ROOFGAP=8;   // grubość panelu / wysokość ramy dachu / luz
+  const oczepTop=rh=>rh-ROOFD-ROOFGAP;  // górna krawędź oczepu panelu ściennego
+  for(const k of SIDES){const w=WL[k]; w.id=k; w.open=(hasW&&WS===k);
+    w.par=(k!==SD); w.top=w.par?P.H_ATT:LO;
+    const side=(k==='left'||k==='right');   // przód i tył na całą długość, boki między nie
+    w.p0=side?PD:0; w.p1=w.len-(side?PD:0);}
+  const DIV=!hasW?null:Object.assign({id:'div',len:(WS==='left'||WS==='right')?D:W,par:false,
+      top:LO, p0:PD, p1:((WS==='left'||WS==='right')?D:W)-PD},
+    {left:{o:[0,0,0],U:[0,0,1],N:[-1,0,0]}, right:{o:[W,0,D],U:[0,0,-1],N:[1,0,0]},
+     back:{o:[W,0,0],U:[-1,0,0],N:[0,0,-1]}, front:{o:[0,0,D],U:[1,0,0],N:[0,0,1]}}[WS]);
+  const R={x0:bx0-((hasW&&WS==='left')?P.OVER:0)-(SD==='left'?P.EAVE:0),
+           x1:bx1+((hasW&&WS==='right')?P.OVER:0)+(SD==='right'?P.EAVE:0),
+           z0:bz0-((hasW&&WS==='back')?P.OVER:0)-(SD==='back'?P.EAVE:0),
+           z1:bz1+((hasW&&WS==='front')?P.OVER:0)+(SD==='front'?P.EAVE:0)};
+  const G={W,D,WS,WD,hasW,bx0,bx1,bz0,bz1,SD,sl,HI,LO,roofH,GY,WL,DIV,R,span,PD,ROOFD,oczepTop};
+  /* siatka stopek — dogęszczana tak, żeby podwalina nie musiała być belką mostową */
+  G.pileMax=1500;
+  G.pileNX=Math.max(2,Math.ceil((bx1-bx0)/G.pileMax)+1);
+  G.pileNZ=Math.max(2,Math.ceil((bz1-bz0)/G.pileMax)+1);
+  G.pileSpan=Math.max((bx1-bx0)/(G.pileNX-1),(bz1-bz0)/(G.pileNZ-1));
+  G.piles=[]; for(let i=0;i<G.pileNX;i++) for(let j=0;j<G.pileNZ;j++)
+    G.piles.push([bx0+(bx1-bx0)*i/(G.pileNX-1), bz0+(bz1-bz0)*j/(G.pileNZ-1)]);
+  G.wpt=(w,u,n)=>[w.o[0]+w.U[0]*u+w.N[0]*(n||0), 0, w.o[2]+w.U[2]*u+w.N[2]*(n||0)];
+  G.topOf=w=>w.id==='div'?(u=>{const p=G.wpt(w,u);return roofH(p[0],p[2]);}):(()=>w.top);
+  /* zakres u, w którym za ścianą jest wnętrze domku (a nie drewutnia) */
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  G.uRange=w=>{
+    let a,b;
+    if(Math.abs(w.U[0])>0.5){ a=(0-w.o[0])/w.U[0]; b=(W-w.o[0])/w.U[0]; }
+    else { a=(0-w.o[2])/w.U[2]; b=(D-w.o[2])/w.U[2]; }
+    return [Math.max(0,Math.min(a,b)), Math.min(w.len,Math.max(a,b))];
+  };
+  G.holes={front:[],back:[],left:[],right:[]};
+  const put=(o,kind)=>{const w=WL[o.wall]; if(!w||w.open) return null;
+    const [ra,rb]=G.uRange(w);                       // otwór nie może trafić na czoło drewutni
+    const ww=Math.min(o.w,rb-ra-200); if(ww<200) return null;
+    const h={kind, wall:o.wall, w:ww, h:o.h, sill:o.sill||0, pos:cl(o.pos,ra+100,rb-ww-100), src:o};
+    G.holes[o.wall].push(h); return h;};
+  G.door=put(Object.assign({sill:0},P.door),'door');
+  G.winF=P.winF.on?put(P.winF,'winF'):null;
+  G.vnt =P.vnt.on ?put(P.vnt ,'vnt') :null;
+  /* elementy dodane przez użytkownika */
+  G.extraOp=[];
+  (P.extra||[]).forEach((x,i)=>{
+    if(x.t==='win'){
+      const h=put({wall:x.wall,pos:x.pos,w:x.w,sill:x.sill,h:x.h},'winX');
+      if(h){h.xi=i; G.extraOp.push(h);}
+    }
+  });
+  G.cler=[];
+  for(const k of SIDES){ if(!P.cler[k]) continue; const w=WL[k]; if(w.open) continue;
+    const [ra,rb]=G.uRange(w);
+    const ins=Math.min(P.cler.inset,(rb-ra)/3), ww=rb-ra-2*ins; if(ww<300) continue;
+    const sill=w.top-P.cler.drop-P.cler.h;
+    if(sill<200) continue;
+    const nS=Math.max(1,Math.ceil(ww/(P.cler.seg||1200))), gp=120;   // > 90, żeby oba słupki zostały
+    const sw=(ww-(nS-1)*gp)/nS; if(sw<250) continue;
+    for(let i=0;i<nS;i++){
+      const h={kind:'cler',wall:k,w:sw,h:P.cler.h,sill,pos:ra+ins+i*(sw+gp)};
+      G.holes[k].push(h); G.cler.push(h);
+    }}
+  const VSRC=[...P.vents.map((v,i)=>Object.assign({},v,{_p:'vents.'+i})),
+    ...(P.extra||[]).map((x,i)=>x.t==='vent'?Object.assign({on:true},x,{_p:'extra.'+i}):null).filter(Boolean)];
+  G.vents=VSRC.filter(v=>v.on&&WL[v.wall]&&!WL[v.wall].open).map(v=>{
+    const [ra,rb]=G.uRange(WL[v.wall]);
+    return {wall:v.wall, pos:cl(v.pos,ra+150,rb-350), y:cl(v.y,180,WL[v.wall].top-260),
+            w:200, h:150, _p:v._p};});
+
+  /* ---- układ słupów: krawędzie otworów są ościeżnicami, reszta doliczana do rozstawu ---- */
+  G.postsOf=kw=>{
+    const w=(typeof kw==='string')?WL[kw]:kw, k=w.id;
+    /* strefy zajęte przez otwory — w nich nie może stanąć żaden słup */
+    const z=(G.holes[k]||[]).map(h=>[h.pos,h.pos+h.w]).sort((a,b)=>a[0]-b[0]);
+    const zon=[];
+    for(const q of z){ const L=zon[zon.length-1];
+      if(L && q[0]<=L[1]+1) L[1]=Math.max(L[1],q[1]); else zon.push([q[0],q[1]]); }
+    /* otwór blisko końca panelu — strefa dociągana do krawędzi, żeby nie powstało wąskie przęsło */
+    for(const m of zon){ if(m[0]<w.p0+70)m[0]=w.p0; if(m[1]>w.p1-70)m[1]=w.p1;
+      m[0]=Math.max(m[0],w.p0); m[1]=Math.min(m[1],w.p1); }
+    const hard=new Set();                       // krawędzie otworów — nietykalne
+    let anc=[w.p0,w.p1];
+    for(const m of zon){
+      if(m[0]>w.p0+1){anc.push(m[0]);hard.add(m[0]);}
+      if(m[1]<w.p1-1){anc.push(m[1]);hard.add(m[1]);}
+    }
+    anc.sort((a,b)=>a-b);
+    /* punkty bliżej niż 90 mm scalamy, ale zawsze na korzyść krawędzi otworu */
+    const A=[];
+    for(const u of anc){
+      const last=A[A.length-1];
+      if(last!==undefined && u-last<90){ if(hard.has(u)&&!hard.has(last)) A[A.length-1]=u; }
+      else A.push(u);
+    }
+    const inZone=(a,b)=>zon.some(m=>a>=m[0]-1&&b<=m[1]+1);
+    const out=[];
+    for(let i=0;i<A.length;i++){
+      out.push({u:A[i], corner:(i===0||i===A.length-1), jamb:!(i===0||i===A.length-1)});
+      if(i<A.length-1){
+        const a=A[i], b=A[i+1];
+        if(inZone(a,b)) continue;                       // to jest otwór — nic w środku
+        const m=Math.ceil((b-a)/P.POST);
+        for(let j=1;j<m;j++) out.push({u:a+(b-a)*j/m, corner:false, jamb:false});
+      }
+    }
+    /* twarda gwarancja: żaden słup nie stoi w świetle otworu */
+    return out.filter(q=>!zon.some(m=>q.u>m[0]+1&&q.u<m[1]-1)).sort((a,b)=>a.u-b.u);
+  };
+  G.railsOf=kw=>{const w=(typeof kw==='string')?WL[kw]:kw;
+    const t=(w.top!==undefined)?w.top:P.H_ATT, a=[];
+    for(let y=750;y<t-260;y+=750)a.push(y); return a;};
+  return G;
+}
+
+/* ==========================================================================
+   BUDOWA — geometria 3D + zestawienie materiału w jednym przebiegu
+   ========================================================================== */
+function build(){
+  const G=derive(), C=P.COL, T7=PW(), T18=PRf();
+  const SZ=sizing(G), SEC=SZ.S; G.SZ=SZ; G.SEC=SEC;
+  G.ROOFD=SEC.purlin.a;
+  G.oczepTop=rh=>rh-SEC.purlin.a-8;
+  /* ściana bez attyki i ściana działowa kończą się pod ramą dachu, żeby połać przeszła nad nimi */
+  for(const k of SIDES){const w=G.WL[k]; if(!w.par) w.top=Math.round(G.LO-SEC.purlin.a-10);}
+  if(G.DIV) G.DIV.top=Math.round(G.LO-SEC.purlin.a-10);
+  const {W,D,WS,WD,hasW,bx0,bx1,bz0,bz1,SD,sl,HI,LO,roofH,GY,WL,DIV,R,wpt,topOf}=G;
+  const S={ground:mesh(),frame:mesh(),skin:mesh(),trim:mesh(),bat:mesh(),wood:mesh(),glow:mesh()};
+  const F=S.frame,K=S.skin,T=S.trim,B=S.bat,Wd=S.wood;
+  const SP={st:.22,sh:.42,tr:.6,gl:.95,fr:.15,wd:.05,osb:.08,bat:.3};
+  const BOM={cut:[],wall:0,roof:0,trim:0,glass:[],hw:[],bat:0};
+  let ASM='—';   // do jakiego zespołu (panelu) należy cięty element
+  const cutAdd=(pr,l,n)=>{ if(l>40) for(let i=0;i<(n||1);i++) BOM.cut.push({p:pr.n,l:Math.round(l),pr,asm:ASM}); };
+
+  /* --- pomocnicze: element wzdłuż ściany, słup, płyta w płaszczyźnie --- */
+  const IN=4;
+  function wbar(M,w,ua,ub,ya,yb,pr,off,hex,sp){
+    ua=Math.max(ua,IN); ub=Math.min(ub,w.len-IN);        // czoła poza licem ścian sąsiednich
+    const A=wpt(w,ua,off),Bp=wpt(w,ub,off), dx=Bp[0]-A[0],dz=Bp[2]-A[2],dy=yb-ya;
+    const L=Math.hypot(dx,dz,dy); if(L<20)return;
+    const cx=(A[0]+Bp[0])/2, cz=(A[2]+Bp[2])/2, cy=(ya+yb)/2;
+    if(Math.abs(w.U[0])>0.5) box(M,cx,cy,cz,L,pr.a,pr.b,hex,sp,0,dx?Math.atan(dy/dx):0);
+    else box(M,cx,cy,cz,pr.b,pr.a,L,hex,sp,dz?-Math.atan(dy/dz):0,0);
+    cutAdd(pr,L);
+  }
+  function vpost(M,w,u,y0,y1,pr,off,hex){
+    u=Math.max(pr.b/2+IN, Math.min(u, w.len-pr.b/2-IN));
+    const A=wpt(w,u,off); if(y1-y0<20)return;
+    box(M,A[0],(y0+y1)/2,A[2],pr.b,y1-y0,pr.b,hex,SP.st); cutAdd(pr,y1-y0);
+  }
+  function wplate(M,w,ua,ub,y0,y1,th,off,hex,sp){
+    const A=wpt(w,ua,off),Bp=wpt(w,ub,off);
+    const ax=Math.abs(w.U[0])>0.5;
+    box(M,(A[0]+Bp[0])/2,(y0+y1)/2,(A[2]+Bp[2])/2,
+      ax?Math.abs(Bp[0]-A[0]):th, y1-y0, ax?th:Math.abs(Bp[2]-A[2]), hex, sp);
+  }
+  const railYs=w=>{const a=[];for(let y=750;y<w.top-260;y+=750)a.push(y);return a;};
+
+
+  /* ---------- 1. fundament i ruszt podłogi ---------- */
+  ASM='Fundament';
+  if(P.FOUND==='piles'){
+    const pz=G.piles;
+    for(const [x,z] of pz){ const xx=x+(x===bx0?60:x===bx1?-60:0), zz=z+(z===bz0?60:z===bz1?-60:0);
+      cyl(F,[xx,GY,zz],[xx,-60,zz],48,10,C.dark,.1); }
+    BOM.hw.push({n:'Pal śrubowy 68×865 + adapter płytkowy',q:pz.length,u:'szt.',zl:100});
+  } else {
+    box(F,(bx0+bx1)/2,GY-70,(bz0+bz1)/2,bx1-bx0+400,140,bz1-bz0+400,'#6B665C',.05);
+    BOM.hw.push({n:'Podsypka zagęszczona 0/31,5 — 15 cm pod obrys +20 cm',
+      q:Math.round((bx1-bx0+400)*(bz1-bz0+400)/1e6*0.15*10)/10,u:'m³',zl:180});
+  }
+  ASM='Ruszt podłogi';
+  const jN=Math.max(1,Math.round(D/P.JOIST)-1);
+  for(let i=1;i<=jN;i++){const z=D*i/(jN+1); box(F,W/2,-20,z,W-60,40,40,C.steel,SP.st); cutAdd(SEC.joist,W-60);}
+  box(F,W/2,11,D/2,W-40,22,D-40,C.osb,SP.osb);
+  BOM.hw.push({n:'Płyta OSB/3 22 mm 2500×1250',q:Math.ceil(W*D/1e6/3.125),u:'szt.',zl:150});
+
+  /* ---------- 2. PANELE ŚCIENNE — każdy spawany osobno, na płasko ---------- */
+  const oT=G.oczepTop;                       // górna krawędź oczepu panelu
+  /* PANEL ŚCIENNY = prostokąt: rygiel dolny, rygiel górny, słupy i rygle poziome.
+     Nic nie biegnie po linii dachu — połać podpiera osobna, skręcana rama dachu. */
+  function panel(w,label,opts){
+    ASM=label; opts=opts||{};
+    const top=w.top;
+    wbar(F,w,w.p0,w.p1,-30,-30,SEC.sill,-(IN+20),C.sill,SP.st);
+    wbar(F,w,w.p0,w.p1,top-SEC.plate.a/2,top-SEC.plate.a/2,SEC.plate,-(IN+20),C.steel,SP.st);
+    if(opts.bare) return;                     // strona otwarta drewutni: bez słupów i rygli
+    for(const ps of G.postsOf(w)){
+      const pr=ps.corner?SEC.cornerPost:SEC.post;
+      vpost(F,w,ps.u,0,top-SEC.plate.a,pr,-(IN+pr.b/2),C.steel);
+    }
+    /* ościeżnice otworów */
+    for(const h of (G.holes[w.id]||[])){
+      const pr=(h.kind==='cler')?SEC.rail:SEC.lintel;
+      wbar(F,w,h.pos,h.pos+h.w,h.sill+h.h,h.sill+h.h,pr,-(IN+20),C.steel,SP.st);
+      if(h.sill>60) wbar(F,w,h.pos,h.pos+h.w,h.sill,h.sill,pr,-(IN+20),C.steel,SP.st);
+    }
+    /* rygle pośrednie, przerwane na otworach */
+    for(const y of G.railsOf(w)) for(const sg of spansFree(G,w,y))
+      wbar(F,w,sg[0],sg[1],y,y,SEC.rail,-(IN+20),C.steel,SP.st);
+  }
+  for(const k of SIDES){
+    const w=WL[k];
+    panel(w,'Ściana '+PL[k], {bare: w.open && !P.WOOD_POSTS});
+    if(w.open && P.WOOD_POSTS){
+      ASM='Ściana '+PL[k];
+      for(const y of [700,1400]) if(y<LO-300) wbar(F,w,w.p0+40,w.p1-40,y,y,SEC.rail,-(IN+30),C.steel,SP.st);
+    }
+  }
+  if(hasW) panel(DIV,'Ściana działowa',{});
+
+  /* ---------- 2b. RAMA DACHU — osobny zespół, kładziony na oczepy ---------- */
+  ASM='Rama dachu';
+  {const alongX=(SD==='back'||SD==='front');
+   const a0=alongX?bz0:bx0, a1=alongX?bz1:bx1, nP=Math.max(1,Math.round((a1-a0)/P.PUR));
+   const len=alongX?(R.x1-R.x0):(R.z1-R.z0);
+   const lenF=len-8;                                  // 4 mm luzu z każdej strony
+   for(let i=0;i<=nP;i++){const t=a0+(a1-a0)*i/nP;
+     const y=(alongX?roofH(0,t):roofH(t,0))-4-SEC.purlin.a/2;
+     if(alongX) box(F,(R.x0+R.x1)/2,y,t,lenF,SEC.purlin.a,SEC.purlin.b,C.steel,SP.st);
+     else       box(F,t,y,(R.z0+R.z1)/2,SEC.purlin.b,SEC.purlin.a,lenF,C.steel,SP.st);
+     cutAdd(SEC.purlin,lenF);}
+   /* dwa boki ramy — zamykają drabinę i przenoszą wspornik nad drewutnią */
+   const e0=alongX?R.x0:R.z0, e1=alongX?R.x1:R.z1;
+   for(const e of [e0+SEC.purlin.b/2, e1-SEC.purlin.b/2]){
+     const pts=[];
+     for(let i=0;i<=1;i++){const t=(i?a1-4:a0+4);
+       pts.push([alongX?e:t, (alongX?roofH(0,t):roofH(t,0))-4-SEC.purlin.a/2, alongX?t:e]);}
+     const A=pts[0],Bv=pts[1], L=Math.hypot(Bv[0]-A[0],Bv[1]-A[1],Bv[2]-A[2]);
+     const cx=(A[0]+Bv[0])/2, cy=(A[1]+Bv[1])/2, cz=(A[2]+Bv[2])/2;
+     if(alongX) box(F,cx,cy,cz,SEC.purlin.b,SEC.purlin.a,L,C.steel,SP.st,
+                    (Bv[2]-A[2])?-Math.atan((Bv[1]-A[1])/(Bv[2]-A[2])):0,0);
+     else       box(F,cx,cy,cz,L,SEC.purlin.a,SEC.purlin.b,C.steel,SP.st,0,
+                    (Bv[0]-A[0])?Math.atan((Bv[1]-A[1])/(Bv[0]-A[0])):0);
+     cutAdd(SEC.purlin,L);
+   }
+   BOM.hw.push({n:'Wspornik kątowy 80×80×6 + 2 × śruba M10 — rama dachu skręcana do słupów ścian',
+     q:2*(nP+1),u:'kpl.',zl:14});
+  }
+
+  /* ---------- 2c. drewutnia: ruszt pod stosem ---------- */
+  if(hasW && P.WOOD_DECK){
+    ASM='Drewutnia';
+    const ow=WL[WS], nr=Math.max(2,Math.round(ow.len/800));
+    for(let i=0;i<=nr;i++){
+      const u=Math.max(60,Math.min(ow.len*i/nr,ow.len-60));
+      const a=wpt(ow,u,-40), b=wpt(ow,u,-(WD-30));
+      box(F,(a[0]+b[0])/2,P.LOG.deck-20,(a[2]+b[2])/2,
+        Math.abs(b[0]-a[0])||40,40,Math.abs(b[2]-a[2])||40,C.steel,SP.st);
+      cutAdd(SEC.joist,WD-70);
+    }
+  }
+
+  /* ---------- 3. poszycie ścian ---------- */
+  G.accField={};
+  for(const k of SIDES){
+    const w=WL[k]; if(w.open) continue;
+    const O=wpt(w,0), o=[O[0],0,O[2]];
+    /* pole akcentowe: ten sam panel w innym kolorze, licowany z resztą ściany */
+    let acc=null;
+    if(P.bat.on&&P.bat.mode==='panel'){
+      const cf=P.bat.walls[k];
+      if(cf&&cf.on){ const a=Math.max(0,Math.min(cf.pos,w.len-100));
+        const b=cf.span>0?Math.min(a+cf.span,w.len):w.len;
+        if(b-a>60){acc={a,b}; G.accField[k]=acc;} }
+    }
+    for(const sg of bands(0,w.len,G.holes[k],0,w.top,acc?[acc.a,acc.b]:null))
+      for(const [v0,v1] of sg.bd){ if(v1-v0<2) continue;
+        const mid=(sg.a+sg.b)/2;
+        const col=(acc&&mid>acc.a&&mid<acc.b)?P.bat.color:C.sheet;
+        corr(K,o,w.U,[0,1,0],w.N,sg.a,sg.b,v0,v1,T7,col,SP.sh);
+        BOM.wall+=(sg.b-sg.a)*(v1-v0)/1e6;
+        if(col!==C.sheet) BOM.accM2=(BOM.accM2||0)+(sg.b-sg.a)*(v1-v0)/1e6; }
+  }
+  if(hasW){
+    const O=wpt(DIV,0), tf=topOf(DIV);
+    corr(K,[O[0],0,O[2]],DIV.U,[0,1,0],DIV.N,0,DIV.len,0,tf,T7,C.sheet,SP.sh);
+    BOM.wall+=DIV.len*(tf(0)+tf(DIV.len))/2/1e6;
+    const ow=WL[WS], O2=wpt(ow,0), tf2=u=>{const p=wpt(ow,u);return roofH(p[0],p[2]);};
+    corr(K,[O2[0],0,O2[2]],ow.U,[0,1,0],ow.N,0,ow.len,u=>tf2(u)-300,tf2,T7,C.sheet,SP.sh);
+    BOM.wall+=ow.len*0.3/1e3;
+  }
+  /* ---------- 4. dach ---------- */
+  {const th=Math.atan(sl),c=Math.cos(th),si=Math.sin(th);
+   const M={back :{O:[0,LO,bz0], U:[1,0,0],Vv:[0,si,c], u0:R.x0,u1:R.x1,v0:(R.z0-bz0)/c,v1:(R.z1-bz0)/c},
+            front:{O:[0,LO,bz1], U:[1,0,0],Vv:[0,si,-c],u0:R.x0,u1:R.x1,v0:(bz1-R.z1)/c,v1:(bz1-R.z0)/c},
+            left :{O:[bx0,LO,0],U:[0,0,1],Vv:[c,si,0], u0:R.z0,u1:R.z1,v0:(R.x0-bx0)/c,v1:(R.x1-bx0)/c},
+            right:{O:[bx1,LO,0],U:[0,0,1],Vv:[-c,si,0],u0:R.z0,u1:R.z1,v0:(bx1-R.x1)/c,v1:(bx1-R.x0)/c}}[SD];
+   let N=V.norm(V.cross(M.U,M.Vv)); if(N[1]<0) N=V.mul(N,-1);
+   corr(K,M.O,M.U,M.Vv,N,M.u0,M.u1,M.v0,M.v1,T18,C.sheet,SP.sh);
+   BOM.roof=(M.u1-M.u0)*(M.v1-M.v0)/1e6; G.roofM=M;}
+
+  /* ---------- 5. obróbki, rynna ---------- */
+  const trim=(w,ua,ub,y0,y1,th_,off)=>{wplate(T,w,ua,ub,y0,y1,th_,off,C.trim,SP.tr);
+    BOM.trim+=Math.abs(ub-ua)/1000;};
+  for(const k of SIDES){const w=WL[k];
+    const lift=(k==='left'||k==='right')?2:0;   // 2 mm różnicy — czapki się nie nakładają w narożniku
+    if(w.par&&!w.open){ wplate(T,w,-34,w.len+34,w.top+lift,w.top+12+lift,130,-45,C.trim,SP.tr); BOM.trim+=(w.len+68)/1000; }
+    if(!w.open){ wplate(T,w,-22-lift,w.len+22+lift,-14,34,10,14,C.trim,SP.tr); BOM.trim+=w.len/1000; }
+  }
+  for(const k of SIDES){const w=WL[k]; if(w.open) continue;
+    for(const u of [IN+7,w.len-IN-7]) { wplate(T,w,u-7,u+7,0,w.top,72,8,C.trim,SP.tr); BOM.trim+=w.top/1000; }}
+  { const M=G.roofM, lowY=LO, gN=SD==='back'?[0,0,-1]:SD==='front'?[0,0,1]:SD==='left'?[-1,0,0]:[1,0,0];
+    const ax=(SD==='back'||SD==='front');
+    const eA=ax?[R.x0-40, lowY-70, (SD==='back'?R.z0:R.z1)+gN[2]*50]:[(SD==='left'?R.x0:R.x1)+gN[0]*50,lowY-70,R.z0-40];
+    const eB=ax?[R.x1+40, lowY-70, (SD==='back'?R.z0:R.z1)+gN[2]*50]:[(SD==='left'?R.x0:R.x1)+gN[0]*50,lowY-70,R.z1+40];
+    cyl(T,eA,eB,52,14,C.gutter,SP.tr,null,Math.PI,Math.PI*2);
+    const ds=ax?[Math.min(Math.max(bx0+110,eA[0]+110),bx1-110),0,eA[2]]
+               :[eA[0],0,Math.min(Math.max(bz0+110,eA[2]+110),bz1-110)];
+    cyl(T,[ds[0],lowY-60,ds[2]],[ds[0],GY+40,ds[2]],38,12,C.gutter,SP.tr);
+    cyl(T,[ds[0],lowY-70,ds[2]],[ds[0],lowY-70,ax?eA[2]:ds[2]],26,10,C.gutter,SP.tr);
+    const gl=Math.hypot(eB[0]-eA[0],eB[2]-eA[2])/1000;
+    BOM.hw.push({n:'Rynna PVC ø75 antracyt + hak + rura spustowa',q:Math.ceil(gl)+2,u:'mb',zl:38});
+  }
+
+  /* ---------- 6. stolarka ---------- */
+  const frameOf=(w,h,off,th_,sec)=>{
+    trim(w,h.pos-sec/2,h.pos+sec/2,h.sill,h.sill+h.h,th_,off);
+    trim(w,h.pos+h.w-sec/2,h.pos+h.w+sec/2,h.sill,h.sill+h.h,th_,off);
+    wplate(T,w,h.pos-sec/2,h.pos+h.w+sec/2,h.sill+h.h-sec/2,h.sill+h.h+sec/2,th_,off,C.trim,SP.tr);
+    if(h.sill>30) wplate(T,w,h.pos-sec/2,h.pos+h.w+sec/2,h.sill-sec/2,h.sill+sec/2,th_,off,C.trim,SP.tr);
+  };
+  if(G.door){const h=G.door, w=WL[h.wall], O=wpt(w,0);
+    corr(K,[O[0],0,O[2]],w.U,[0,1,0],w.N,h.pos+25,h.pos+h.w-25,25,h.h-25,T7,C.sheet,SP.sh);
+    frameOf(w,h,-8,44,52);
+    const g=wpt(w,h.pos+h.w-90,20); box(T,g[0],1040,g[2],26+Math.abs(w.N[0])*10,170,26+Math.abs(w.N[2])*10,C.trim,.75);
+    cutAdd(SEC.leaf,2*(h.h-40)+2*(h.w-40)+2*(h.w-40));   // rama skrzydła drzwi
+    BOM.hw.push({n:'Zawias czopowy ø16 spawany',q:3,u:'szt.',zl:22});
+    BOM.hw.push({n:'Zamek nawierzchniowy z wkładką 72 mm',q:1,u:'kpl.',zl:150});
+    BOM.hw.push({n:'Uszczelka EPDM profil P — obwód skrzydła',q:Math.ceil((2*h.h+2*h.w)/1000),u:'mb',zl:9});
+    BOM.hw.push({n:'Hak burzowy + bolce antywyważeniowe ø10',q:1,u:'kpl.',zl:45});
+  }
+  if(G.winF){const h=G.winF, w=WL[h.wall];
+    wplate(T,w,h.pos+35,h.pos+h.w-35,h.sill+35,h.sill+h.h-35,12,-34,C.glass,SP.gl);
+    frameOf(w,h,-14,44,60);
+    BOM.glass.push({n:'Okno PVC FIX '+Math.round(h.w)+' × '+h.h+', antracyt 2-str.',q:1,zl:Math.round(0.55*h.w*h.h/1e5)*10+420});}
+  for(const h of G.cler){const w=WL[h.wall];
+    wplate(T,w,h.pos+35,h.pos+h.w-35,h.sill+35,h.sill+h.h-35,12,-34,C.glass,SP.gl);
+    frameOf(w,h,-14,44,60);
+    }
+  if(G.cler.length){
+    const by={};
+    for(const h of G.cler){const key=Math.round(h.w)+'×'+h.h+' ('+PL[h.wall]+')'; by[key]=(by[key]||0)+1;}
+    for(const key in by) BOM.glass.push({n:'Świetlik FIX '+key+', poliwęglan komorowy 10 mm w ramce 30×30',
+      q:by[key], zl:Math.round(parseFloat(key)*P.cler.h/1e6*180)+180});
+  }
+  if(G.vnt){const h=G.vnt, w=WL[h.wall], a=P.vnt.ang*Math.PI/180;
+    const yT=h.sill+h.h, yB=yT-h.h*Math.cos(a), out=h.h*Math.sin(a)+30;
+    const pt=(u,y,n)=>{const q=wpt(w,u,n);return[q[0],y,q[2]];};
+    slab(T,[pt(h.pos+20,yB,out),pt(h.pos+h.w-20,yB,out),pt(h.pos+h.w-20,yT,30),pt(h.pos+20,yT,30)],
+         42,w.N,C.frost,SP.fr);
+    frameOf(w,h,-14,44,60); cutAdd(SEC.leaf,2*(h.h+h.w));
+    BOM.glass.push({n:'Wywietrznik uchylny górą '+h.w+' × '+h.h+' — otwierany na ZEWNĄTRZ, szyba matowa',q:1,zl:640});
+    BOM.hw.push({n:'Zawias górny + zaczep ustalający wywietrznika',q:1,u:'kpl.',zl:70});}
+  for(const v of G.vents){const w=WL[v.wall];
+    wplate(T,w,v.pos,v.pos+v.w,v.y,v.y+v.h,26,4,C.dark,.3);
+    for(let i=0;i<4;i++) wplate(T,w,v.pos+8,v.pos+v.w-8,v.y+v.h*(i+.22)/4,v.y+v.h*(i+.55)/4,14,10,C.trim,SP.tr);}
+  if(G.vents.length) BOM.hw.push({n:'Kratka wentylacyjna 200×150 RAL 7016 z siatką',q:G.vents.length,u:'szt.',zl:45});
+
+  /* ---------- 6b. gzyms attykowy i listwa LED ---------- */
+  G.leds=[];
+  if(P.gz.on){
+    ASM='Gzyms attykowy';
+    const gh=P.gz.h, go=P.gz.out;
+    const wbox=(M,w,ua,ub,y0,y1,n0,n1,hex,sp)=>{
+      const A=wpt(w,ua,n0), Bq=wpt(w,ub,n1), ax=Math.abs(w.U[0])>0.5;
+      box(M,(A[0]+Bq[0])/2,(y0+y1)/2,(A[2]+Bq[2])/2,
+        ax?Math.abs(Bq[0]-A[0]):Math.abs(n1-n0), y1-y0,
+        ax?Math.abs(n1-n0):Math.abs(Bq[2]-A[2]), hex, sp);
+    };
+    for(const k of SIDES){
+      if(!P.gz[k]) continue;
+      const w=WL[k], top=w.top, e=go+14;
+      wbox(T,w,-e,w.len+e,top-gh,top+10,go,go+16,C.trim,SP.tr);        // czoło gzymsu
+      wbox(T,w,-e,w.len+e,top-gh,top-gh+12,-6,go+16,C.trim,SP.tr);     // podbitka
+      wbox(T,w,-e,w.len+e,top+10,top+22,-24,go+16,C.trim,SP.tr);       // czapka
+      BOM.trim+=(w.len+2*e)*2/1000;
+      cutAdd(SEC.rail,w.len);                                           // ruszt nośny gzymsu
+      if(P.led.on){
+        wbox(S.glow,w,-e+30,w.len+e-30,top-gh+13,top-gh+25,go-34,go-8,P.led.color,0);
+        const a=wpt(w,-e+30,go-21), b=wpt(w,w.len+e-30,go-21);
+        G.leds.push({a:[a[0],top-gh+14,a[2]], b:[b[0],top-gh+14,b[2]], n:w.N});
+      }
+    }
+    if(P.led.on){
+      const mb=G.leds.reduce((s2,L)=>s2+Math.hypot(L.b[0]-L.a[0],L.b[2]-L.a[2]),0)/1000;
+      BOM.hw.push({n:'Taśma LED 24 V IP65, '+P.led.color+' — w podbitce gzymsu',q:Math.ceil(mb),u:'mb',zl:28});
+      BOM.hw.push({n:'Zasilacz 24 V IP67 '+Math.ceil(mb*10/10)*10+' W + sterownik',q:1,u:'kpl.',zl:180});
+      BOM.hw.push({n:'Profil aluminiowy z kloszem do taśmy',q:Math.ceil(mb),u:'mb',zl:22});
+    }
+  }
+
+  /* ---------- 6c. kinkiety elewacyjne ---------- */
+  G.lamps=[];
+  {const wb=(M,w,ua,ub,y0,y1,n0,n1,hex,sp)=>{
+      const A=wpt(w,ua,n0), Bq=wpt(w,ub,n1), ax=Math.abs(w.U[0])>0.5;
+      box(M,(A[0]+Bq[0])/2,(y0+y1)/2,(A[2]+Bq[2])/2,
+        ax?Math.abs(Bq[0]-A[0]):Math.abs(n1-n0), y1-y0,
+        ax?Math.abs(n1-n0):Math.abs(Bq[2]-A[2]), hex, sp);};
+   const DIM={updown:[80,210,85], down:[95,95,110], wash:[180,70,80],
+              lantern:[130,170,130], slit:[240,55,60]};
+   const TYP={updown:0, down:1, wash:2, lantern:3, slit:4};
+   const LSRC=[...(P.lamps||[]).map((l,i)=>Object.assign({},l,{_p:'lamps.'+i})),
+     ...(P.extra||[]).map((x,i)=>x.t==='lamp'?Object.assign({on:true},x,{_p:'extra.'+i}):null).filter(Boolean)];
+   for(const lp of LSRC){
+     if(!lp.on) continue; const w=WL[lp.wall]; if(!w||w.open) continue;
+     const [lw,lh,ld]=DIM[lp.type]||DIM.updown;
+     const u=Math.max(lw/2+60,Math.min(lp.pos,w.len-lw/2-60));
+     const y=Math.max(400,Math.min(lp.y,w.top-lh-60));
+     const u0=u-lw/2, u1=u+lw/2, y0=y-lh/2, y1=y+lh/2, base=10;
+     ASM='Kinkiety';
+     if(lp.type==='lantern'){
+       wb(T,w,u0,u1,y0,y1,base,base+ld,C.trim,SP.tr);
+       wb(S.glow,w,u0+10,u1-10,y0+10,y1-10,base+6,base+ld-6,lp.color,0);
+     } else {
+       wb(T,w,u0,u1,y0,y1,base,base+ld,C.trim,SP.tr);
+       if(lp.type==='updown'){
+         wb(S.glow,w,u0+8,u1-8,y1-9,y1-1,base+8,base+ld-8,lp.color,0);
+         wb(S.glow,w,u0+8,u1-8,y0+1,y0+9,base+8,base+ld-8,lp.color,0);
+       } else if(lp.type==='slit'){
+         wb(S.glow,w,u0+8,u1-8,y-9,y+9,base+ld-8,base+ld-1,lp.color,0);
+       } else {
+         wb(S.glow,w,u0+8,u1-8,y0+1,y0+9,base+8,base+ld-8,lp.color,0);
+       }
+     }
+     const q=wpt(w,u,base+ld*0.55);
+     G.lamps.push({p:[q[0],y,q[2]], n:w.N, c:lp.color, t:TYP[lp.type]||0, pw:lp.power/100,
+                   _p:lp._p, ty:lp.type, u, yy:y, wall:lp.wall});
+     BOM.hw.push({n:'Kinkiet elewacyjny '+({updown:'góra-dół',down:'downlight wąski',
+       wash:'wall washer',lantern:'latarnia',slit:'szczelina pozioma'}[lp.type])+
+       ' IP44, '+lp.color+' — ściana '+PL[lp.wall],q:1,u:'szt.',zl:210});
+   }
+   if(G.lamps.length) BOM.hw.push({n:'Puszka hermetyczna IP65 + przewód OMY 3×1,5 do kinkietów',
+     q:G.lamps.length,u:'kpl.',zl:55});
+  }
+
+  /* ---------- 7. lamele ozdobne ---------- */
+  if(P.bat.on&&P.bat.mode==='lamele'){
+    const bd=P.bat, off=bd.d/2+9;
+    for(const k of SIDES){
+      const cf=bd.walls[k]; if(!cf||!cf.on) continue;
+      const w=WL[k]; if(w.open) continue;
+      const u0=Math.max(20,Math.min(cf.pos,w.len-120));
+      const u1=cf.span>0?Math.min(u0+cf.span,w.len-20):w.len-20;
+      if(u1-u0<60) continue;
+      const nB=Math.max(1,Math.round((u1-u0)/bd.pitch)), ax=Math.abs(w.U[0])>0.5;
+      for(let i=0;i<=nB;i++){
+        const u=u0+(u1-u0)*i/nB;
+        const hs=(G.holes[k]||[]).filter(o=>u+bd.w/2>o.pos-25&&u-bd.w/2<o.pos+o.w+25)
+                                 .sort((x,y)=>x.sill-y.sill);
+        if(hs.some(o=>o.kind==='door')) continue;      // nad drzwiami kikut nie ma sensu
+        let y=bd.y0; const segs=[];
+        for(const o of hs){ if(o.sill-45-y>70) segs.push([y,o.sill-45]);
+          y=Math.max(y,o.sill+o.h+45); }
+        if(w.top-8-y>70) segs.push([y,w.top-8]);
+        const q=wpt(w,u,off);
+        for(const [ya,yb] of segs){
+          box(B,q[0],(ya+yb)/2,q[2],ax?bd.w:bd.d,yb-ya,ax?bd.d:bd.w,bd.color,SP.bat);
+          BOM.bat+=(yb-ya)/1000;
+        }
+      }
+    }
+    if(BOM.bat>0) BOM.hw.push({n:'Lamela elewacyjna '+bd.w+'×'+bd.d+' (alu/kompozyt), kolor '+bd.color,
+      q:Math.ceil(BOM.bat),u:'mb',zl:34});
+  }
+  /* ---------- 8. drewno opałowe ---------- */
+  G.woodVol=0;
+  if(hasW&&WD>350){
+    const ow=WL[WS], L=P.LOG, R2=rng(20260819);
+    const len=Math.min(L.len,WD-140), uA=L.inset, uB=ow.len-L.inset;
+    const mid=wpt(ow,ow.len/2), maxY=Math.min(1750, roofH(mid[0],mid[2])-320);
+    let y=L.deck;
+    while(y<maxY){ let u=uA,rowH=0;
+      while(u<uB){ const r=L.rMin+R2()*(L.rMax-L.rMin); if(u+2*r>uB) break;
+        const A=wpt(ow,u+r,-70), Bp=wpt(ow,u+r,-(70+len));
+        cyl(Wd,[A[0],y+r,A[2]],[Bp[0],y+r,Bp[2]],r,9,C.wood[(R2()*4)|0],SP.wd,C.woodEnd);
+        u+=2*r+L.gap; rowH=Math.max(rowH,2*r);}
+      y+=rowH+L.gap;}
+    const dep=Math.max(WD-len-110,40), ax=Math.abs(ow.U[0])>0.5;
+    const Cc=wpt(ow,ow.len/2,-(70+len+dep/2));
+    box(Wd,Cc[0],(L.deck+y)/2,Cc[2], ax?ow.len-2*L.inset:dep, Math.max(y-L.deck,10),
+        ax?dep:ow.len-2*L.inset, '#4A3722',.03);
+    G.woodVol=(uB-uA)*(y-L.deck)*(WD-140)/1e9;
+  }
+  /* ---------- 8b. elementy klikalne w trybie edycji ---------- */
+  G.picks=[];
+  {const addP=(id,label,w,u0,u1,y0,y1,map,extra)=>G.picks.push(Object.assign(
+      {id,label,wall:w.id,o:w.o.slice(),U:w.U.slice(),N:w.N.slice(),
+       u0,u1,y0,y1,map,len:w.len,top:w.top,prio:2},extra||{}));
+   const H={door:'Drzwi',winF:'Okno pionowe',vnt:'Wywietrznik'};
+   for(const kind of ['door','winF','vnt']){
+     const h=G[kind]; if(!h) continue; const w=WL[h.wall];
+     addP(kind,H[kind]+' '+Math.round(h.w)+'×'+h.h,w,h.pos,h.pos+h.w,h.sill,h.sill+h.h,
+       {pos:kind+'.pos', w:kind+'.w', y:kind==='door'?null:kind+'.sill', h:kind+'.h'});
+   }
+   (G.vents||[]).forEach((v,i)=>{const w=WL[v.wall];
+     const isX=v._p.startsWith('extra.'), xi=isX?+v._p.split('.')[1]:-1;
+     addP('vent'+i,'Kratka '+(i+1),w,v.pos,v.pos+v.w,v.y,v.y+v.h,
+       {pos:v._p+'.pos', y:v._p+'.y'},
+       {del:()=>{ if(isX) P.extra.splice(xi,1); else P.vents[+v._p.split('.')[1]].on=false; }});});
+   (G.lamps||[]).forEach((lm,i)=>{ const w=WL[lm.wall]; if(!w) return;
+     const isX=lm._p.startsWith('extra.'), xi=isX?+lm._p.split('.')[1]:-1;
+     addP('lamp'+i,'Kinkiet '+(i+1)+' · '+lm.ty,w,lm.u-90,lm.u+90,lm.yy-105,lm.yy+105,
+       {pos:lm._p+'.pos', y:lm._p+'.y'},
+       {del:()=>{ if(isX) P.extra.splice(xi,1); else P.lamps[+lm._p.split('.')[1]].on=false; },
+        cycle:lm._p+'.type', hint:'T — zmień typ oprawy'});});
+   /* okna dodane ręcznie */
+   (G.extraOp||[]).forEach(h=>{const w=WL[h.wall];
+     addP('x'+h.xi,'Okno dodane '+Math.round(h.w)+'×'+h.h,w,h.pos,h.pos+h.w,h.sill,h.sill+h.h,
+       {pos:'extra.'+h.xi+'.pos', w:'extra.'+h.xi+'.w', y:'extra.'+h.xi+'.sill', h:'extra.'+h.xi+'.h'},
+       {del:()=>{P.extra.splice(h.xi,1);}});});
+   /* świetliki — każdy segment osobno */
+   (G.cler||[]).forEach((h,i)=>{const w=WL[h.wall];
+     addP('cler'+i,'Świetlik '+(i+1)+' '+Math.round(h.w)+'×'+h.h,w,h.pos,h.pos+h.w,h.sill,h.sill+h.h,
+       {h:'cler.h'},
+       {prio:2, del:()=>{P.cler[h.wall]=false;},
+        hint:'wysokość pasma wspólna dla ściany; usunięcie wyłącza świetliki tej ściany'});});
+   /* pole akcentowe (lamele albo panel licowany) */
+   if(P.bat.on) for(const k of SIDES){
+     const cf=P.bat.walls[k], w=WL[k]; if(!cf||!cf.on||!w||w.open) continue;
+     const a=Math.max(0,Math.min(cf.pos,w.len-100));
+     const b=cf.span>0?Math.min(a+cf.span,w.len):w.len;
+     addP('acc_'+k,'Pole '+(P.bat.mode==='panel'?'panelowe':'lamelowe')+' · '+PL[k],
+       w,a,b,P.bat.y0,w.top,
+       {pos:'bat.walls.'+k+'.pos', w:'bat.walls.'+k+'.span'},
+       {prio:1, del:()=>{P.bat.walls[k].on=false;},
+        hint:'ciągnij boki, żeby zmienić szerokość pola'});
+   }
+   /* gzyms — pas wieńczący na każdej ścianie */
+   if(P.gz.on) for(const k of SIDES){ if(!P.gz[k]) continue; const w=WL[k];
+     addP('gz_'+k,'Gzyms · '+PL[k],w,0,w.len,w.top-P.gz.h,w.top,
+       {h:'gz.h'},
+       {prio:1, del:()=>{P.gz[k]=false;},
+        hint:'ciągnij górny uchwyt, żeby zmienić wysokość gzymsu'});
+   }
+   /* drewutnia — cała bryła dostawki */
+   if(hasW){ const ow=WL[WS];
+     addP('wood','Drewutnia · głębokość '+WD,ow,0,ow.len,0,ow.top,
+       {}, {prio:0, del:()=>{P.WOOD_SIDE='none';},
+            hint:'głębokość ustawisz w panelu Drewutnia'});
+   }
+   /* ściany jako całość — zmiana gabarytu budynku */
+   for(const k of SIDES){ const w=WL[k];
+     const axis=(k==='front'||k==='back')?'W':'D';
+     addP('wall_'+k,'Ściana '+PL[k]+' · '+Math.round(w.len)+'×'+Math.round(w.top),
+       w,0,w.len,0,w.top,{h:'H_ATT'},
+       {prio:0, size:axis, del:null,
+        hint:'górny uchwyt zmienia wysokość attyki, boczne — gabaryt budynku'});
+   }
+  }
+
+  /* ---------- 9. teren ---------- */
+  {const g=24000, cx=(bx0+bx1)/2, cz=(bz0+bz1)/2;
+   quad(S.ground,[cx-g,GY,cz-g],[cx-g,GY,cz+g],[cx+g,GY,cz+g],[cx+g,GY,cz-g],[0,0,0],0);}
+
+  return {S,G,BOM,
+    box3:{x0:R.x0-300,x1:R.x1+300,y0:GY,y1:P.H_ATT+250,z0:R.z0-300,z1:R.z1+300},
+    center:[(bx0+bx1)/2, P.H_ATT*0.62, (bz0+bz1)/2]};
+}
+
+/* ==========================================================================
+   ZESTAWIENIA — rozkrój prętów 6 m, kosztorys
+   ========================================================================== */
+function nest(BOM){
+  const by={};
+  for(const c of BOM.cut) (by[c.p]=by[c.p]||{pr:c.pr,l:[]}).l.push(c.l);
+  const out=[];
+  for(const name in by){
+    const g=by[name], lens=[...g.l].sort((a,b)=>b-a), bars=[]; let over=0;
+    for(const l of lens){
+      if(l>6000){over++;bars.push([l]);continue;}
+      let b=bars.find(x=>x.reduce((s,v)=>s+v+5,0)+l<=6000);
+      if(!b){b=[];bars.push(b);} b.push(l);
+    }
+    const total=lens.reduce((s,v)=>s+v,0)/1000;
+    out.push({name,pr:g.pr,n:lens.length,total,bars:bars.length,over,
+      kg:total*g.pr.kg, zl:bars.length*6*g.pr.zl, lens});
+  }
+  return out.sort((a,b)=>b.zl-a.zl);
+}
+const zl=v=>Math.round(v).toLocaleString('pl-PL')+' zł';
+const num=(v,d)=>Number(v).toFixed(d===undefined?1:d).replace('.',',');
+
+function costing(R){
+  const {BOM}=R, ST=nest(BOM);
+  const steel=ST.reduce((s,x)=>s+x.zl,0), kg=ST.reduce((s,x)=>s+x.kg,0);
+  const wallM2=BOM.wall*1.15, roofM2=BOM.roof*1.12;
+  const screws=Math.ceil((BOM.wall*8+BOM.roof*14+BOM.trim*5)/50)*50;
+  const rows=[
+    {n:'Profile zamknięte czarne — '+ST.reduce((s,x)=>s+x.bars,0)+' prętów 6 m, '+Math.round(kg)+' kg',zl:steel},
+    {n:PW().n+' RAL 7016 mat — '+num(wallM2)+' m² (z odpadem 15 %)',zl:wallM2*PW().zl},
+    {n:PRf().n+' z filcem antykondensacyjnym — '+num(roofM2)+' m²',zl:roofM2*PRf().zl},
+    (function(){const FL=flashings(R.G), mb=FL.reduce((a,f)=>a+f.len*f.q,0)/1000,
+       m2=FL.reduce((a,f)=>a+f.dev*f.len*f.q,0)/1e6;
+       return {n:'Obróbki blacharskie — '+num(mb)+' mb ('+num(m2)+' m² rozwinięcia)',zl:m2*1.2*62};})(),
+    {n:'Wkręty farmerskie RAL 7016 + taśma butylowa — '+screws+' szt.',zl:screws*0.3+80},
+    {n:'Farby: cynk w sprayu, podkład epoksydowy, nawierzchniowa PU',zl:520+kg*0.18},
+    {n:'Materiały spawalnicze i ścierne',zl:280+kg*0.25}
+  ];
+  for(const g of BOM.glass) rows.push({n:g.n,zl:g.zl*(g.q||1)});
+  for(const h of BOM.hw) if(h.zl) rows.push({n:h.n+' — '+num(h.q,h.u==='m³'?1:0)+' '+h.u,zl:h.q*h.zl});
+  const tot=rows.reduce((s,r)=>s+r.zl,0);
+  return {ST,rows,tot,kg,wallM2,roofM2,screws};
+}
+
+/* ==========================================================================
+   RYSUNKI PARAMETRYCZNE
+   ========================================================================== */
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+/* odcinki rygla wolne od otworów — używane i w modelu, i w rysunkach */
+function spansFree(G,kw,y){
+  const w=(typeof kw==='string')?G.WL[kw]:kw, hs=((G.holes[w.id]||[])).filter(o=>y>o.sill-40&&y<o.sill+o.h+40).sort((a,b)=>a.pos-b.pos);
+  const out=[]; let u=w.p0;
+  for(const o of hs){ if(o.pos-u>60) out.push([u,Math.max(u,o.pos)]); u=Math.max(u,o.pos+o.w); }
+  if(w.p1-u>60) out.push([u,w.p1]);
+  return out.filter(g=>g[1]-g[0]>60);
+}
+
+/* ==========================================================================
+   RYSUNKI TECHNICZNE
+   Jedna lista wyświetlania → SVG na stronie i wektorowy PDF do wydruku.
+   Jednostka listy: 1 = 1 mm papieru w skali 1:1 arkusza (potem skalowane).
+   ========================================================================== */
+const INK='ink', DIMC='dim', ACC='acc', MID='mid', LIGHT='light', HATCH='hatch';
+const SVGCOL={ink:'var(--ink)',dim:'var(--blue)',acc:'var(--accent)',
+  mid:'var(--line-strong)',light:'var(--line-2)',hatch:'var(--line-2)',paper:'var(--panel)'};
+const PDFCOL={ink:[0,0,0],dim:[.13,.33,.50],acc:[.62,.36,.03],
+  mid:[.42,.42,.42],light:[.62,.62,.62],hatch:[.60,.60,.60],paper:[1,1,1]};
+
+function Dw(w,h,meta){
+  const it=[];
+  const A={W:w,H:h,meta:meta||{},items:it,
+    l:(x1,y1,x2,y2,s)=>{it.push(Object.assign({t:'l',x1,y1,x2,y2,sw:.25,c:INK},s));return A;},
+    r:(x,y,w2,h2,s)=>{it.push(Object.assign({t:'r',x,y,w:w2,h:h2,sw:.25,c:INK},s));return A;},
+    p:(pts,s)=>{it.push(Object.assign({t:'p',pts,sw:.25,c:INK},s));return A;},
+    tx:(x,y,str,s)=>{it.push(Object.assign({t:'t',x,y,s:str,size:2.6,c:INK,anchor:'s'},s));return A;},
+    /* wymiar liniowy: poziomy (dir 'h') albo pionowy ('v') */
+    dim:(a,b,at,txt,dir,side)=>{
+      const sgn=side===undefined?1:side, e=1.4, ar=1.3;
+      if(dir==='h'){
+        A.l(a,at-e*sgn,a,at+e*sgn,{sw:.15,c:DIMC}); A.l(b,at-e*sgn,b,at+e*sgn,{sw:.15,c:DIMC});
+        A.l(a,at,b,at,{sw:.15,c:DIMC});
+        A.p([[a,at],[a+ar,at-.55],[a+ar,at+.55]],{fill:DIMC,sw:0,c:DIMC});
+        A.p([[b,at],[b-ar,at-.55],[b-ar,at+.55]],{fill:DIMC,sw:0,c:DIMC});
+        if(Math.abs(b-a)>7) A.tx((a+b)/2,at-1.1,txt,{c:DIMC,anchor:'m',size:2.4,mono:1});
+      } else {
+        A.l(at-e*sgn,a,at+e*sgn,a,{sw:.15,c:DIMC}); A.l(at-e*sgn,b,at+e*sgn,b,{sw:.15,c:DIMC});
+        A.l(at,a,at,b,{sw:.15,c:DIMC});
+        A.p([[at,a],[at-.55,a+ar],[at+.55,a+ar]],{fill:DIMC,sw:0,c:DIMC});
+        A.p([[at,b],[at-.55,b-ar],[at+.55,b-ar]],{fill:DIMC,sw:0,c:DIMC});
+        if(Math.abs(b-a)>7) A.tx(at-1.1,(a+b)/2,txt,{c:DIMC,anchor:'m',size:2.4,mono:1,rot:-90});
+      }
+      return A;
+    },
+    /* linie 45° postaci x+y=c, przycięte dokładnie do prostokąta */
+    hatch:(x,y,w2,h2,step)=>{
+      step=step||2.4;
+      const c0=x+y, c1=x+w2+y+h2;
+      for(let c=Math.ceil(c0/step)*step;c<=c1;c+=step){
+        const xa=Math.max(x,c-(y+h2)), xb=Math.min(x+w2,c-y);
+        if(xb-xa<.2) continue;
+        it.push({t:'l',x1:xa,y1:c-xa,x2:xb,y2:c-xb,sw:.12,c:HATCH});
+      }
+      return A;
+    }
+  };
+  return A;
+}
+/* tabelka rysunkowa w prawym dolnym rogu */
+function titleBlock(d,rows,title,sub){
+  const w=78, h=8+rows.length*4.6, x=d.W-w-6, y=d.H-h-6;
+  d.r(x,y,w,h,{sw:.35,fill:'paper'});
+  d.l(x,y+7.5,x+w,y+7.5,{sw:.35});
+  d.tx(x+3,y+5.4,title,{size:3.4,bold:1});
+  if(sub) d.tx(x+w-3,y+5.4,sub,{size:2.4,anchor:'e',c:MID,mono:1});
+  rows.forEach((r,i)=>{
+    const yy=y+7.5+(i+1)*4.6-1.4;
+    d.tx(x+3,yy,r[0],{size:2.3,c:MID,mono:1});
+    d.tx(x+w-3,yy,r[1],{size:2.5,anchor:'e',mono:1});
+    if(i<rows.length-1) d.l(x,yy+1.4,x+w,yy+1.4,{sw:.1,c:LIGHT});
+  });
+  d.l(x+30,y+7.5,x+30,y+h,{sw:.1,c:LIGHT});
+  return d;
+}
+/* dobór standardowej podziałki */
+function stdScale(mmModel,mmPaper){
+  for(const s of [10,20,25,50,100,200]) if(mmModel/s<=mmPaper) return s;
+  return 500;
+}
+/* ---------- render do SVG ---------- */
+function toSVG(d){
+  const px=3.05;                                  // 1 mm arkusza → px podglądu
+  const out=[`<svg viewBox="0 0 ${(d.W*px).toFixed(0)} ${(d.H*px).toFixed(0)}" role="img" aria-label="${esc(d.meta.title||'rysunek')}">`];
+  const C=k=>SVGCOL[k]||k;
+  for(const o of d.items){
+    const sw=(o.sw||0)*px, st=o.sw?`stroke="${C(o.c)}" stroke-width="${sw.toFixed(2)}"`:'stroke="none"';
+    const da=o.dash?` stroke-dasharray="${o.dash.map(v=>(v*px).toFixed(1)).join(' ')}"`:'';
+    if(o.t==='l') out.push(`<line x1="${(o.x1*px).toFixed(1)}" y1="${(o.y1*px).toFixed(1)}" x2="${(o.x2*px).toFixed(1)}" y2="${(o.y2*px).toFixed(1)}" ${st}${da}/>`);
+    else if(o.t==='r') out.push(`<rect x="${(o.x*px).toFixed(1)}" y="${(o.y*px).toFixed(1)}" width="${(o.w*px).toFixed(1)}" height="${(o.h*px).toFixed(1)}" fill="${o.fill?C(o.fill):'none'}" ${st}${da}/>`);
+    else if(o.t==='p') out.push(`<polygon points="${o.pts.map(q=>(q[0]*px).toFixed(1)+','+(q[1]*px).toFixed(1)).join(' ')}" fill="${o.fill?C(o.fill):'none'}" ${st}/>`);
+    else if(o.t==='t'){
+      const an=o.anchor==='m'?'middle':o.anchor==='e'?'end':'start';
+      const fam=o.mono!==0?'ui-monospace,"SF Mono",Menlo,monospace':'"Helvetica Neue",Arial,sans-serif';
+      const rot=o.rot?` transform="rotate(${o.rot} ${(o.x*px).toFixed(1)} ${(o.y*px).toFixed(1)})"`:'';
+      out.push(`<text x="${(o.x*px).toFixed(1)}" y="${(o.y*px).toFixed(1)}" fill="${C(o.c)}" font-size="${(o.size*px).toFixed(1)}" font-family='${fam}' font-weight="${o.bold?700:400}" text-anchor="${an}"${rot}>${esc(o.s)}</text>`);
+    }
+  }
+  out.push('</svg>');
+  return out.join('');
+}
+/* ---------- render do PDF (wektor, base-14, polskie znaki przez Differences) ---------- */
+const PLGLY={161:'aogonek',162:'cacute',163:'eogonek',164:'lslash',165:'nacute',166:'oacute',
+  167:'sacute',168:'zacute',169:'zdotaccent',170:'Aogonek',171:'Cacute',172:'Eogonek',
+  173:'Lslash',174:'Nacute',175:'Oacute',176:'Sacute',177:'Zacute',178:'Zdotaccent',
+  180:'plusminus',181:'twosuperior',182:'threesuperior',183:'degree',184:'multiply',
+  185:'periodcentered',186:'emdash',187:'endash',188:'bullet'};
+const PLMAP={'ą':161,'ć':162,'ę':163,'ł':164,'ń':165,'ó':166,'ś':167,'ź':168,'ż':169,
+  'Ą':170,'Ć':171,'Ę':172,'Ł':173,'Ń':174,'Ó':175,'Ś':176,'Ź':177,'Ż':178,
+  '±':180,'²':181,'³':182,'°':183,'×':184,'·':185,'—':186,'–':187,'•':188};
+function pdfStr(s){
+  let o='';
+  for(const ch of String(s)){
+    if(ch==='('||ch===')'||ch==='\\'){ o+='\\'+ch; continue; }
+    const c=PLMAP[ch];
+    if(c!==undefined){ o+='\\'+c.toString(8).padStart(3,'0'); continue; }
+    const k=ch.charCodeAt(0);
+    o+= (k>=32&&k<=126) ? ch : ' ';        // reszta poza ASCII byłaby kolizją z Differences
+  }
+  return o;
+}
+function toPDF(pages,info){
+  const objs=[]; const add=t=>{objs.push(t);return objs.length;};
+  const fonts=[];
+  const diff=Object.keys(PLGLY).map(Number).sort((a,b)=>a-b);
+  let dstr='['; let prev=-9;
+  for(const c of diff){ if(c!==prev+1) dstr+=' '+c; dstr+=' /'+PLGLY[c]; prev=c; }
+  dstr+=' ]';
+  const encId=add('<< /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences '+dstr+' >>');
+  const f1=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding '+encId+' 0 R >>');
+  const f2=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding '+encId+' 0 R >>');
+  const f3=add('<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding '+encId+' 0 R >>');
+  const pageIds=[], contentIds=[];
+  const MM=72/25.4;
+  for(const d of pages){
+    const wpt=d.W*MM, hpt=d.H*MM, S=[];
+    S.push('1 J 1 j');
+    const col=(k,fill)=>{const c=PDFCOL[k]||[0,0,0];
+      return c.map(v=>v.toFixed(3)).join(' ')+(fill?' rg':' RG');};
+    for(const o of d.items){
+      const X=v=>(v*MM).toFixed(2), Y=v=>((d.H-v)*MM).toFixed(2);
+      if(o.t==='l'){ S.push('q '+col(o.c)+' '+(o.sw*MM).toFixed(2)+' w'+
+        (o.dash?' ['+o.dash.map(v=>(v*MM).toFixed(1)).join(' ')+'] 0 d':'')+
+        ' '+X(o.x1)+' '+Y(o.y1)+' m '+X(o.x2)+' '+Y(o.y2)+' l S Q'); }
+      else if(o.t==='r'){ let s='q ';
+        if(o.fill) s+=col(o.fill,1)+' ';
+        if(o.sw) s+=col(o.c)+' '+(o.sw*MM).toFixed(2)+' w ';
+        s+=X(o.x)+' '+Y(o.y+o.h)+' '+(o.w*MM).toFixed(2)+' '+(o.h*MM).toFixed(2)+' re ';
+        s+= (o.fill&&o.sw)?'B':(o.fill?'f':'S'); S.push(s+' Q'); }
+      else if(o.t==='p'){ let s='q ';
+        if(o.fill) s+=col(o.fill,1)+' ';
+        if(o.sw) s+=col(o.c)+' '+(o.sw*MM).toFixed(2)+' w ';
+        o.pts.forEach((q,i)=>{s+=X(q[0])+' '+Y(q[1])+(i?' l ':' m ');});
+        s+='h '+((o.fill&&o.sw)?'B':(o.fill?'f':'S')); S.push(s+' Q'); }
+      else if(o.t==='t'){
+        const fn=o.mono!==0?'/F3':(o.bold?'/F2':'/F1');
+        const sz=o.size*MM, txt=pdfStr(o.s);
+        const wch=(o.mono!==0?0.60:(o.bold?0.58:0.55))*sz*String(o.s).length;
+        let dx=0; if(o.anchor==='m') dx=-wch/2; else if(o.anchor==='e') dx=-wch;
+        S.push('q '+col(o.c,1)+' BT '+fn+' '+sz.toFixed(2)+' Tf');
+        if(o.rot){ const a=o.rot*Math.PI/180, c=Math.cos(a), s2=Math.sin(a);
+          S.push(c.toFixed(4)+' '+s2.toFixed(4)+' '+(-s2).toFixed(4)+' '+c.toFixed(4)+' '+
+            X(o.x)+' '+Y(o.y)+' Tm '+dx.toFixed(2)+' 0 Td ('+txt+') Tj ET Q'); }
+        else S.push((parseFloat(X(o.x))+dx).toFixed(2)+' '+Y(o.y)+' Td ('+txt+') Tj ET Q');
+      }
+    }
+    const cs=S.join('\n');
+    const cid=add('<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');
+    contentIds.push(cid);
+    pageIds.push(add('<< /Type /Page /Parent PARENT 0 R /MediaBox [0 0 '+wpt.toFixed(2)+' '+hpt.toFixed(2)+
+      '] /Resources << /Font << /F1 '+f1+' 0 R /F2 '+f2+' 0 R /F3 '+f3+' 0 R >> >> /Contents '+cid+' 0 R >>'));
+  }
+  const pagesId=add('<< /Type /Pages /Count '+pageIds.length+' /Kids ['+pageIds.map(i=>i+' 0 R').join(' ')+'] >>');
+  const infoId=add('<< /Title ('+pdfStr(info&&info.title||'Projekt wykonawczy')+') /Producer (konfigurator blaszaka) >>');
+  const catId=add('<< /Type /Catalog /Pages '+pagesId+' 0 R >>');
+  for(const i of pageIds) objs[i-1]=objs[i-1].replace('PARENT',String(pagesId));
+  let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'; const off=[];
+  objs.forEach((o,i)=>{off.push(out.length); out+=(i+1)+' 0 obj\n'+o+'\nendobj\n';});
+  const xref=out.length;
+  out+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n';
+  for(const o of off) out+=String(o).padStart(10,'0')+' 00000 n \n';
+  out+='trailer\n<< /Size '+(objs.length+1)+' /Root '+catId+' 0 R /Info '+infoId+' 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+  const buf=new Uint8Array(out.length);
+  for(let i=0;i<out.length;i++) buf[i]=out.charCodeAt(i)&0xFF;
+  return buf;
+}
+
+/* ==========================================================================
+   OBRÓBKI BLACHARSKIE — katalog z rozwinięciami
+   segs: kolejne odcinki przekroju, d = kierunek w stopniach (0 = w prawo).
+   Suma odcinków = szerokość pasa blachy do wycięcia przed gięciem.
+   ========================================================================== */
+function flashings(G){
+  const out=[], SEC=G.SEC||{post:{b:40}};
+  const tW=Math.round((SEC.post.b||40)+2*11+14);
+  const add=(n,segs,len,q,note)=>out.push({n,segs,len:Math.round(len),q,note,
+    dev:segs.reduce((a,b)=>a+b.l,0)});
+  const par=SIDES.filter(k=>G.WL[k].par&&!G.WL[k].open);
+  for(const k of par){ const w=G.WL[k];
+    add('Czapka attyki — ściana '+PL[k],
+      [{l:22,d:-115},{l:70,d:-90},{l:tW,d:-4},{l:80,d:-90},{l:18,d:-155}],
+      w.len+120, 1, 'spadek do wewnątrz, łączenia na zakład 80 mm'); }
+  for(const k of par){ const w=G.WL[k];
+    add('Obróbka przyścienna — ściana '+PL[k],
+      [{l:18,d:200},{l:160,d:-90},{l:130,d:0},{l:16,d:-55}],
+      w.len+80, 1, 'ramię pionowe pod blachę ścienną, poziome na grzbiet fali, butyl w styku'); }
+  add('Pas nadrynnowy — ściana '+PL[G.SD],
+    [{l:20,d:200},{l:110,d:0},{l:60,d:-60},{l:22,d:-120}],
+    G.WL[G.SD].len+80, 1, 'wysunięty 40 mm w rynnę');
+  const corn=SIDES.filter(k=>!G.WL[k].open).length;
+  add('Narożnik zewnętrzny', [{l:20,d:180},{l:62,d:180},{l:62,d:90},{l:20,d:90}],
+    Math.round(Math.max(...SIDES.map(k=>G.WL[k].top))), Math.max(2,corn),
+    'gięty pod 90°, zakład 60 mm przy łączeniu na wysokości');
+  add('Listwa cokołowa startowa', [{l:24,d:-120},{l:58,d:-90},{l:42,d:0},{l:16,d:80}],
+    SIDES.filter(k=>!G.WL[k].open).reduce((a,k)=>a+G.WL[k].len,0), 1,
+    'kapinos odsuwa wodę od podwaliny');
+  for(const k of SIDES) for(const h of (G.holes[k]||[])){
+    const nm={door:'drzwi',winF:'okna FIX',vnt:'wywietrznika',cler:'świetlika'}[h.kind];
+    add('Węgarek boczny — '+nm+' ('+PL[k]+')',
+      [{l:16,d:180},{l:46,d:180},{l:Math.max(20,tW-20),d:90},{l:18,d:90}],
+      Math.round(h.h), 2, 'na obie ościeżnice');
+    add('Okapnik nadproża — '+nm+' ('+PL[k]+')',
+      [{l:18,d:200},{l:52,d:180},{l:40,d:250},{l:20,d:180}],
+      Math.round(h.w+80), 1, 'wypuszczony 20 mm poza otwór z każdej strony');
+    if(h.sill>60) add('Parapet zewnętrzny — '+nm+' ('+PL[k]+')',
+      [{l:20,d:100},{l:34,d:-8},{l:60,d:-8},{l:26,d:-100},{l:16,d:-170}],
+      Math.round(h.w+60), 1, 'spadek 8°, boki zagięte do góry 20 mm');
+  }
+  if(P.gz.on) for(const k of SIDES){ if(!P.gz[k]) continue;
+    add('Obróbka gzymsu — ściana '+PL[k],
+      [{l:20,d:-110},{l:P.gz.h,d:-90},{l:P.gz.out+16,d:180},{l:26,d:90}],
+      G.WL[k].len+2*(P.gz.out+30), 1, 'czoło i podbitka, w podbitce profil LED'); }
+  return out;
+}
+const SHEET={W:297,H:210,m:8};                    // A4 poziomo
+function sheet(meta){
+  const d=Dw(SHEET.W,SHEET.H,meta);
+  d.r(SHEET.m,SHEET.m,SHEET.W-2*SHEET.m,SHEET.H-2*SHEET.m,{sw:.5});
+  return d;
+}
+function fitScale(mw,mh,pw,ph){ return stdScale(Math.max(mw/pw,mh/ph)*1,1); }
+
+/* ---------------- RZUT ---------------- */
+function drawPlan(G){
+  const {bx0,bx1,bz0,bz1,W,D,hasW,WS,WD,WL,DIV,R}=G;
+  const fw=bx1-bx0, fd=bz1-bz0;
+  const AX=[26,196], AY=[26,168];                  // pole rysunku na arkuszu [mm]
+  const sc=stdScale(Math.max(fw/(AX[1]-AX[0]-30), fd/(AY[1]-AY[0]-26)),1);
+  const k=1/sc;
+  const ox=(AX[0]+AX[1])/2-fw*k/2, oy=(AY[0]+AY[1])/2-fd*k/2;
+  const X=x=>ox+(x-bx0)*k, Z=z=>oy+(z-bz0)*k;
+  const d=sheet({title:'Rzut poziomy'});
+  d.tx(SHEET.m+4,SHEET.m+7,'RZUT POZIOMY',{size:4,bold:1,mono:0});
+  d.tx(SHEET.m+4,SHEET.m+12,'poziom podłogi ±0,00 · wymiary w mm',{size:2.4,c:MID});
+  /* zestawienie otworów — na tym samym arkuszu */
+  {const rows=[]; for(const kk of SIDES) for(const h of (G.holes[kk]||[]))
+     rows.push([{door:'D',winF:'O',vnt:'W',cler:'S'}[h.kind]+(rows.length+1),
+       PL[kk],Math.round(h.w)+'×'+h.h,'+'+Math.round(h.sill),Math.round(h.pos)]);
+   for(const v of (G.vents||[])) rows.push(['K'+(rows.length+1),PL[v.wall],v.w+'×'+v.h,'+'+v.y,Math.round(v.pos)]);
+   const x0=SHEET.W-SHEET.m-96, y0=SHEET.m+6, cw=[9,22,20,16,18];
+   d.tx(x0,y0-1.5,'ZESTAWIENIE OTWORÓW',{size:2.5,bold:1,mono:0,c:MID});
+   const hd=['nr','ściana','wym.','parapet','poz.'];
+   let yy=y0+3.6;
+   d.l(x0,y0+.8,x0+cw.reduce((a,b)=>a+b,0),y0+.8,{sw:.3});
+   hd.forEach((t,i)=>d.tx(x0+cw.slice(0,i).reduce((a,b)=>a+b,0)+1,yy,t,{size:2.1,c:MID}));
+   d.l(x0,yy+1.2,x0+cw.reduce((a,b)=>a+b,0),yy+1.2,{sw:.15,c:LIGHT});
+   for(const r of rows.slice(0,12)){ yy+=3.9;
+     r.forEach((t,i)=>d.tx(x0+cw.slice(0,i).reduce((a,b)=>a+b,0)+1,yy,String(t),{size:2.1}));
+     d.l(x0,yy+1.2,x0+cw.reduce((a,b)=>a+b,0),yy+1.2,{sw:.08,c:LIGHT}); }
+  }
+  if(hasW){
+    const a={left:[bx0,0,bz0,bz1],right:[W,bx1,bz0,bz1],back:[bx0,bx1,bz0,0],front:[bx0,bx1,D,bz1]}[WS];
+    d.hatch(X(a[0]),Z(a[2]),(a[1]-a[0])*k,(a[3]-a[2])*k,2.2,45);
+    const vert=(WS==='left'||WS==='right');
+    d.tx(X((a[0]+a[1])/2),Z((a[2]+a[3])/2),'DREWUTNIA',{size:2.8,anchor:'m',c:MID,mono:0,bold:1,rot:vert?-90:0});
+  }
+  d.r(X(R.x0),Z(R.z0),(R.x1-R.x0)*k,(R.z1-R.z0)*k,{sw:.18,c:LIGHT,dash:[3,1.6]});
+  d.r(X(bx0),Z(bz0),fw*k,fd*k,{sw:.7});
+  if(hasW){ const p1=G.wpt(DIV,0),p2=G.wpt(DIV,DIV.len);
+    d.l(X(p1[0]),Z(p1[2]),X(p2[0]),Z(p2[2]),{sw:.7});
+    const o1=G.wpt(WL[WS],0),o2=G.wpt(WL[WS],WL[WS].len);
+    d.l(X(o1[0]),Z(o1[2]),X(o2[0]),Z(o2[2]),{sw:.45,c:ACC,dash:[2.4,1.6]}); }
+  const NM={door:'DRZWI',winF:'OKNO',vnt:'WYWIETRZNIK',cler:'ŚWIETLIK'};
+  for(const kk of SIDES) for(const h of (G.holes[kk]||[])){
+    if(h.kind==='cler') continue;
+    const w=WL[kk], p1=G.wpt(w,h.pos), p2=G.wpt(w,h.pos+h.w);
+    d.l(X(p1[0]),Z(p1[2]),X(p2[0]),Z(p2[2]),{sw:1.1,c:h.kind==='door'?ACC:DIMC});
+    const mx=(p1[0]+p2[0])/2, mz=(p1[2]+p2[2])/2, off=4.6, vert=Math.abs(w.N[0])>0.5;
+    d.tx(X(mx)+w.N[0]*off, Z(mz)+w.N[2]*off+(vert?0:(w.N[2]>0?2.2:-1)),
+      NM[h.kind]+' '+Math.round(h.w), {size:2.3,anchor:'m',c:MID,rot:vert?-90:0});
+  }
+  for(const v of (G.vents||[])){const w=WL[v.wall], q=G.wpt(w,v.pos+v.w/2);
+    d.r(X(q[0])+w.N[0]*1.2-.9,Z(q[2])+w.N[2]*1.2-.9,1.8,1.8,{sw:.25,fill:ACC,c:ACC});}
+  if(P.FOUND==='piles') for(const [px,pz] of G.piles)
+    d.l(X(px)-1.4,Z(pz),X(px)+1.4,Z(pz),{sw:.35,c:MID}),d.l(X(px),Z(pz)-1.4,X(px),Z(pz)+1.4,{sw:.35,c:MID});
+  {const w=WL[G.SD], q1=G.wpt(w,0), q2=G.wpt(w,w.len), off=18;
+   d.l(X(q1[0])+w.N[0]*off,Z(q1[2])+w.N[2]*off,X(q2[0])+w.N[0]*off,Z(q2[2])+w.N[2]*off,{sw:.5,c:ACC});
+   const mx=(q1[0]+q2[0])/2,mz=(q1[2]+q2[2])/2,vert=Math.abs(w.N[0])>0.5;
+   d.tx(X(mx)+w.N[0]*(off+3.6),Z(mz)+w.N[2]*(off+3.6),'RYNNA · SPADEK '+num(P.SLOPE)+' %',
+     {size:2.4,anchor:'m',c:ACC,rot:vert?-90:0});}
+  d.dim(X(bx0),X(bx1),Z(bz0)-11,String(Math.round(fw)),'h');
+  d.dim(Z(bz0),Z(bz1),X(bx0)-11,String(Math.round(fd)),'v');
+  if(hasW&&(WS==='left'||WS==='right')){
+    const xm=(WS==='left')?X(0):X(W);
+    d.dim(X(bx0),xm,Z(bz0)-5,String(WS==='left'?WD:W),'h');
+    d.dim(xm,X(bx1),Z(bz0)-5,String(WS==='left'?W:WD),'h');
+  }
+  d.tx(X((bx0+bx1)/2),Z(bz1)+12,'FRONT',{size:2.8,anchor:'m',c:MID,bold:1,mono:0});
+  d.tx(X((bx0+bx1)/2),Z(bz0)-18,'TYŁ',{size:2.8,anchor:'m',c:MID,bold:1,mono:0});
+  titleBlock(d,[['obrys',Math.round(fw)+' × '+Math.round(fd)],['powierzchnia',num(fw*fd/1e6)+' m²'],
+    ['podziałka','1 : '+sc],['rysunek','A-01']],'BLASZAK','rzut');
+  return d;
+}
+/* ---------------- SZKIELET ŚCIANY ---------------- */
+function drawWall(G,k){
+  const w=(k==='div')?G.DIV:G.WL[k], L=w.len, HT=Math.max(P.H_ATT,w.top)+120;
+  const NAME=(k==='div')?'działowa (nośna drewutni)':PL[k];
+  const AX=[26,196], AY=[30,158];
+  const sc=stdScale(Math.max(L/(AX[1]-AX[0]-20), HT/(AY[1]-AY[0]-14)),1), kf=1/sc;
+  const ox=(AX[0]+AX[1])/2-L*kf/2, oy=AY[1]-6;
+  const X=u=>ox+u*kf, Y=y=>oy-y*kf;
+  const rh=u=>{const p=G.wpt(w,u);return G.roofH(p[0],p[2]);};
+  const S=G.SEC, oT=G.oczepTop;
+  const d=sheet({title:'Szkielet ściany '+NAME});
+  d.tx(SHEET.m+4,SHEET.m+7,'PANEL ŚCIENNY — ŚCIANA '+NAME.toUpperCase(),{size:4,bold:1,mono:0});
+  d.tx(SHEET.m+4,SHEET.m+12,'widok od zewnątrz · spawany na płasko'+(w.open?' · strona otwarta drewutni':''),
+    {size:2.4,c:MID});
+  const bar=(u0,u1,y0,y1,sec,hi)=>{
+    const x0=X(Math.min(u0,u1)), x1=X(Math.max(u0,u1));
+    d.r(x0,Y(Math.max(y0,y1)),Math.max(x1-x0,.5),Math.max(Math.abs(Y(y1)-Y(y0)),.5),
+      {sw:.3,c:hi?ACC:INK,fill:hi?null:LIGHT});
+  };
+  const used={};
+  const note=sec=>{ if(sec) used[sec.n]=(used[sec.n]||0)+1; };
+  const bare=w.open&&!P.WOOD_POSTS;
+  /* rygiel dolny i oczep */
+  note(S.sill); note(S.plate);
+  d.r(X(w.p0),Y(0),(w.p1-w.p0)*kf,S.sill.a*kf,{sw:.35,fill:LIGHT});
+  /* rygiel górny — poziomy; panel jest prostokątem */
+  d.r(X(w.p0),Y(w.top),(w.p1-w.p0)*kf,Math.max(S.plate.a*kf,.6),{sw:.35,fill:LIGHT});
+  /* linia ramy dachu — odniesienie montażowe, rama jest osobnym zespołem na wspornikach */
+  d.l(X(w.p0),Y(oT(rh(w.p0))),X(w.p1),Y(oT(rh(w.p1))),{sw:.3,c:ACC,dash:[3,2]});
+  d.tx(X((w.p0+w.p1)/2),Y(oT(rh((w.p0+w.p1)/2)))-2,'spód ramy dachu — wsporniki M10',
+    {size:2.1,anchor:'m',c:ACC});
+  if(bare){
+    d.tx((X(w.p0)+X(w.p1))/2,(Y(0)+Y(w.top))/2,
+      'STRONA OTWARTA — tylko rygiel dolny i górny, bez słupów',{size:2.6,anchor:'m',c:MID});
+    d.tx((X(w.p0)+X(w.p1))/2,(Y(0)+Y(w.top))/2+5,
+      'nośna jest ściana działowa (osobny arkusz)',{size:2.2,anchor:'m',c:MID});
+  }
+  if(!bare){
+    for(const ps of G.postsOf(w)){
+      const pr=ps.corner?S.cornerPost:S.post; note(pr);
+      const top=w.top-S.plate.a;
+      d.r(X(ps.u)-pr.b*kf/2,Y(top),Math.max(pr.b*kf,.6),Math.max((top)*kf,.6),
+        {sw:.3,c:ps.jamb?ACC:INK,fill:ps.jamb?null:LIGHT});
+    }
+    for(const y of G.railsOf(w)) for(const sg of spansFree(G,w,y)){
+      note(S.rail);
+      d.r(X(sg[0]),Y(y+S.rail.a/2),(sg[1]-sg[0])*kf,Math.max(S.rail.a*kf,.5),{sw:.25,fill:LIGHT});
+    }
+    for(const h of (G.holes[k]||[])){
+      note(h.kind==='cler'?S.rail:S.lintel);
+      const pr=h.kind==='cler'?S.rail:S.lintel;
+      d.r(X(h.pos),Y(h.sill+h.h+pr.a/2),h.w*kf,Math.max(pr.a*kf,.5),{sw:.3,c:ACC});
+      if(h.sill>60) d.r(X(h.pos),Y(h.sill+pr.a/2),h.w*kf,Math.max(pr.a*kf,.5),{sw:.3,c:ACC});
+    }
+
+  }
+  /* otwory */
+  for(const h of (G.holes[k]||[])){
+    d.r(X(h.pos),Y(h.sill+h.h),h.w*kf,h.h*kf,{sw:.45,c:DIMC,dash:[2,1.2]});
+    const cw=h.w*kf, ch=h.h*kf;
+    if(cw>18&&ch>7){
+      d.tx(X(h.pos+h.w/2),Y(h.sill+h.h/2)-.4,Math.round(h.w)+' × '+h.h,{size:2.4,anchor:'m',c:DIMC});
+      d.tx(X(h.pos+h.w/2),Y(h.sill+h.h/2)+2.6,'parapet +'+Math.round(h.sill),{size:2.1,anchor:'m',c:MID});
+    } else d.tx(X(h.pos+h.w/2),Y(h.sill)-1.5,Math.round(h.w)+'×'+h.h,{size:2.1,anchor:'m',c:DIMC});
+  }
+  /* wymiary: łańcuch osi słupów + całość + wysokości */
+  const us=bare?[w.p0,w.p1]:G.postsOf(w).map(p=>p.u);
+  for(let i=0;i<us.length-1;i++) d.dim(X(us[i]),X(us[i+1]),Y(0)+7,String(Math.round(us[i+1]-us[i])),'h');
+  d.dim(X(0),X(L),Y(0)+15,String(Math.round(L)),'h');
+  if(w.p0>0) d.tx(X(w.p0/2),Y(0)+4,String(Math.round(w.p0)),{size:2,anchor:'m',c:MID});
+  const lv=[0,...G.railsOf(w),w.top];
+  for(let i=1;i<lv.length;i++) d.dim(Y(lv[i]),Y(lv[i-1]),X(0)-7,String(Math.round(lv[i]-lv[i-1])),'v');
+  d.dim(Y(w.top),Y(0),X(0)-15,String(Math.round(w.top)),'v');
+  const prof=Object.keys(used).sort();
+  titleBlock(d,[['długość panelu',Math.round(w.p1-w.p0)+' mm'],
+    ['wysokość',Math.round(w.top)+' mm'],
+    ['profile',prof.slice(0,2).join(' / ')||'—'],
+    ['podziałka','1 : '+sc],
+    ['rysunek','A-'+String(k==='div'?14:10+SIDES.indexOf(k))]],'BLASZAK','panel '+NAME);
+  if(prof.length>2) d.tx(SHEET.W-92,SHEET.H-8-6-4,prof.slice(2).join(' / '),{size:2.2,anchor:'e',c:MID});
+  return d;
+}
+function drawFlash(G,page,per){
+  const all=flashings(G), from=page*per, list=all.slice(from,from+per);
+  const d=sheet({title:'Obróbki blacharskie'});
+  d.tx(SHEET.m+4,SHEET.m+7,'OBRÓBKI BLACHARSKIE — ROZWINIĘCIA',{size:4,bold:1,mono:0});
+  d.tx(SHEET.m+4,SHEET.m+12,'blacha 0,5 mm RAL 7016 · przekroje 1:2 · wymiary odcinków w mm',{size:2.4,c:MID});
+  const cols=3, cw=88, ch=54, x0=20, y0=30;
+  list.forEach((f,i)=>{
+    const cx=x0+(i%cols)*cw, cy=y0+Math.floor(i/cols)*ch;
+    d.tx(cx,cy,'['+(from+i+1)+'] '+f.n.slice(0,42),{size:2.4,bold:1,mono:0});
+    d.tx(cx,cy+4,'rozwinięcie '+f.dev+' · dł. '+f.len+' · '+f.q+' szt.',{size:2.2,c:MID});
+    let px=0, py=0; const pts=[[0,0]];
+    for(const g of f.segs){ const r=g.d*Math.PI/180, L=g.l/2;
+      px+=Math.cos(r)*L; py-=Math.sin(r)*L; pts.push([px,py]); }
+    const xs=pts.map(q=>q[0]), ys=pts.map(q=>q[1]);
+    const sx=Math.min(1,(cw-16)/Math.max(1,Math.max(...xs)-Math.min(...xs)));
+    const sy=Math.min(1,(ch-24)/Math.max(1,Math.max(...ys)-Math.min(...ys)));
+    const sc2=Math.min(sx,sy);
+    const ox=cx+6-Math.min(...xs)*sc2, oy=cy+10-Math.min(...ys)*sc2;
+    const Q=pts.map(q=>[q[0]*sc2+ox,q[1]*sc2+oy]);
+    for(let j=0;j<Q.length-1;j++){
+      d.l(Q[j][0],Q[j][1],Q[j+1][0],Q[j+1][1],{sw:.6,c:INK});
+      d.tx((Q[j][0]+Q[j+1][0])/2,(Q[j][1]+Q[j+1][1])/2-1.3,String(f.segs[j].l),
+        {size:2,anchor:'m',c:DIMC});
+    }
+    for(const q of Q) d.r(q[0]-.5,q[1]-.5,1,1,{sw:0,fill:ACC,c:ACC});
+  });
+  titleBlock(d,[['pozycji na arkuszu',String(list.length)],['razem pozycji',String(all.length)],
+    ['podziałka','1 : 2'],['rysunek','B-'+String(page+1).padStart(2,'0')]],'BLASZAK','obróbki');
+  return d;
+}
+function allSheets(G){
+  const per=9, nf=Math.max(1,Math.ceil(flashings(G).length/per));
+  const fs=[]; for(let i=0;i<nf;i++) fs.push(drawFlash(G,i,per));
+  const walls=[...SIDES.map(k=>drawWall(G,k)), ...(G.hasW?[drawWall(G,'div')]:[])];
+  return [drawPlan(G),...walls,...fs];
+}
+function svgPlan(G){ return toSVG(drawPlan(G)); }
+function svgFrame(G,k){ return toSVG(drawWall(G,k)); }
+
+/* ==========================================================================
+   DOKUMENT WYKONAWCZY — HTML na stronie i .md do pobrania
+   ========================================================================== */
+function facts(R){
+  const {G}=R, W=G.W,D=G.D;
+  const openWalls=SIDES.filter(k=>!G.WL[k].open&&G.holes[k].length);
+  return {
+    area:(G.bx1-G.bx0)*(G.bz1-G.bz0)/1e6,
+    inner:W*D/1e6,
+    hiClear:Math.round(G.HI-4-(G.SEC?G.SEC.purlin.a:60)),
+    loClear:Math.round(G.LO-4-(G.SEC?G.SEC.purlin.a:60)),
+    drop:Math.round(G.HI-G.LO), span:Math.round(G.span),
+    openWalls, wood:G.woodVol||0
+  };
+}
+function tbl(head,rows,foot){
+  let o='<div class="tw"><table><thead><tr>'+head.map(h=>`<th${h[1]?' class="n"':''}>${h[0]}</th>`).join('')+'</tr></thead><tbody>';
+  for(const r of rows){
+    if(r.grp){o+=`<tr class="grp"><td colspan="${head.length}">${r.grp}</td></tr>`;continue;}
+    o+='<tr>'+r.map((c,i)=>`<td class="${head[i][1]?'n':(head[i][2]?'p':'')}">${c}</td>`).join('')+'</tr>';
+  }
+  o+='</tbody>';
+  if(foot) o+='<tfoot><tr>'+foot.map((c,i)=>`<td class="${head[i][1]?'n':''}">${c}</td>`).join('')+'</tr></tfoot>';
+  return o+'</table></div>';
+}
+function warnings(R){
+  const {G}=R, f=facts(R), out=[];
+  if(P.SLOPE<3) out.push(['warn','Spadek '+num(P.SLOPE)+' % jest za mały',
+    'Poniżej 3 % woda stoi na zakładzie podłużnym i nie schodzi liść. Blacha idzie jednym arkuszem bez zakładów poprzecznych, więc 3–5 % wystarcza, ale niżej nie schodź.']);
+  if(f.loClear<1900) out.push(['warn','Wysokość w świetle przy niskiej krawędzi: '+f.loClear+' mm',
+    'Przy ścianie '+PL[G.SD]+' zmieścisz się, ale schylony. Podnieś attykę albo zmniejsz spadek.']);
+  if(G.span>4600&&P.PUR>700) out.push(['warn','Rozpiętość płatwi '+f.span+' mm przy rozstawie '+P.PUR+' mm',
+    'Powyżej 4,5 m przejdź na profil 80×40×2 albo zagęść płatwie do 600 mm — 60×40 zacznie się uginać.']);
+  out.push(['note','Odległość od granicy działki',
+    'Ściany z otworami: '+f.openWalls.map(k=>PL[k]).join(', ')+' — minimum 4 m od granicy. '+
+    (G.hasW?'Otwarty bok drewutni ('+PL[G.WOOD_SIDE||P.WOOD_SIDE]+') liczy się jak ściana z otworem, też 4 m. ':'')+
+    'Ściany pełne: 3 m. Sprawdź w MPZP, czy nie dopuszcza mniej.']);
+  if(P.FOUND==='ground') out.push(['note','Posadowienie bezpośrednio na gruncie',
+    'Podwalina leży na zagęszczonej podsypce. Obowiązkowo: geowłóknina pod tłuczniem, spadek terenu od budynku 2 %, folia kubełkowa albo taśma EPDM między stalą a podsypką i opaska żwirowa 30 cm dookoła. Bez tego podwalina stoi w wodzie.']);
+  {const m=PW().pitch, bad=[['szerokość',G.W],['głębokość',G.D],['drewutnia',G.WD],['drzwi',P.door.w]]
+     .filter(([,v])=>v>0&&Math.abs(v/m-Math.round(v/m))>0.02);
+   if(bad.length) out.push(['warn','Wymiary nie kończą się na pełnej fali',
+     'Moduł panelu '+PW().n+' to '+m+' mm. Poza modułem są: '+bad.map(b=>b[0]+' '+Math.round(b[1])).join(', ')+
+     '. Skrajny arkusz trzeba będzie dociąć w dolinie, a wtedy obróbka narożna nie ma w co wejść. Włącz „Wymiary na pełną falę blachy" albo popraw ręcznie do wielokrotności '+m+' mm.']);
+   else out.push(['note','Wymiary zgodne z modułem blachy',
+     'Wszystkie długości ścian i szerokość drzwi są wielokrotnością modułu '+m+' mm — arkusze kończą się grzbietem i obróbki mają pełne oparcie.']);}
+  if(P.bat.on){
+    const ws=SIDES.filter(k=>P.bat.walls[k]&&P.bat.walls[k].on).map(k=>PL[k]);
+    out.push(['note','Lamele elewacyjne — '+(ws.length?ws.join(', '):'żadna ściana nie zaznaczona'),
+    'Pole lameli ustawiane osobno na każdej ścianie (początek i szerokość). Mocowane na dystansie 9 mm od grzbietu żebra — szczelina jest konieczna, żeby za lamelami nie stała woda. Lamele omijają okna i świetliki, nad drzwiami ich nie ma. Ruszt: profil 40×20 poziomo co 800 mm przykręcony przez blachę w grzbiet żebra, lamele na wkręty od tyłu.']);}
+  if(G.cler.length) out.push(['note','Świetliki',
+    'Pas w górnej części ściany, '+P.cler.h+' mm wysokości, '+P.cler.drop+' mm pod krawędzią attyki. Taniej i lżej wychodzi poliwęglan komorowy 10 mm w ramce 30×30 niż szkło; przy 4 m długości podziel go słupkami co ok. 900 mm.']);
+  if(P.vnt.on) out.push(['note','Wywietrznik uchyla się GÓRĄ na zewnątrz',
+    'Zawias u góry, dół wychyla się na zewnątrz — skrzydło pracuje jak daszek i odprowadza wodę od otworu. Zwykłe okno PVC „uchylne" (U) jest zawieszone u dołu i uchyla się do środka, przez co deszcz spływa po szybie prosto do budynku. Zamawiaj wywietrznik otwierany na zewnątrz albo zespawaj skrzydło sam z profilu 30×30.']);
+  return out;
+}
+function docHTML(R){
+  const {G,BOM}=R, C=costing(R), f=facts(R);
+  const H=[];
+  H.push(`<h2>Projekt wykonawczy</h2>`);
+  H.push(`<p>Zestawienia poniżej są liczone z aktualnych ustawień konfiguratora. Zmiana dowolnego suwaka przelicza rysunki, listę cięcia i kosztorys.</p>`);
+  H.push(`<h3>1 · Wymiary</h3>`);
+  H.push(tbl([['Pozycja'],['Wartość',1]],[
+    ['Domek — obrys szkieletu',`${G.W} × ${G.D} mm`],
+    ['Drewutnia',G.hasW?`${G.WD} mm od strony ${PL[G.WS]}`:'brak'],
+    ['Obrys całkowity',`${G.bx1-G.bx0} × ${G.bz1-G.bz0} mm · ${num(f.area)} m²`],
+    ['Attyka (góra ścian)',`+${P.H_ATT} mm`],
+    ['Spadek dachu',`${num(P.SLOPE)} % w stronę: ${PL[G.SD]} · ${f.drop} mm na ${f.span} mm`],
+    ['Połać: krawędź wysoka / niska',`+${Math.round(G.HI)} / +${Math.round(G.LO)} mm`],
+    ['Wysokość w świetle: wysoka / niska',`${f.hiClear} / ${f.loClear} mm`],
+    ['Wysięg dachu nad drewutnią',G.hasW?`${P.OVER} mm`:'—'],
+    ['Posadowienie',P.FOUND==='piles'?'stopki śrubowe 68×865':'bezpośrednio na przygotowanym gruncie'],
+    ['Pojemność drewutni',f.wood>0.05?`${num(f.wood)} m³ przestrzennych`:'—']
+  ]));
+  H.push(`<h3>2 · Rzut</h3><figure><div class="sc">${svgPlan(G)}</div><figcaption>Rzut poziomy, wymiary w mm. Przerywany obrys = krawędź dachu.</figcaption></figure>`);
+  H.push(`<h3>3 · Szkielet ścian</h3><p>Cztery ściany w rozwinięciu — rozstawy słupów, wysokości rygli i położenie otworów. To są rysunki do spawania ramy.</p><div class="grid2">`);
+  for(const k of SIDES) H.push(`<figure><div class="sc">${svgFrame(G,k)}</div><figcaption>Ściana ${PL[k]}${G.WL[k].open?' — otwarta od strony drewutni':''}</figcaption></figure>`);
+  if(G.hasW) H.push(`<figure><div class="sc">${svgFrame(G,'div')}</div><figcaption>Ściana działowa — nośna ściana drewutni, spawana jak pozostałe panele</figcaption></figure>`);
+  H.push(`</div>`);
+  H.push(`<h3>4 · Dobór przekrojów</h3>`);
+  H.push(`<p>Każdy profil dobrany jako <strong>najlżejszy z katalogu, który przechodzi</strong> na nośność i ugięcie przy podanej rozpiętości. Stal ${P.STEEL}, profile zamknięte ze szwem wg EN 10219, f<sub>y</sub> = 235 MPa. Oznaczenia: RK — kwadratowy, RP — prostokątny; ostatnia liczba to grubość ścianki.</p>`);
+  H.push(tbl([['Element'],['Profil',0,1],['Ścianka',1],['Masa',1],['Rozpiętość',1],['Decyduje'],['Wyk.',1]],
+    G.SZ.list.filter(r=>r.sec).map(r=>[r.role,r.sec.n,r.sec.t+' mm',num(r.sec.kg,2)+' kg/m',
+      r.span+' mm',r.gov+(r.note&&r.note!=='—'?' · '+r.note:''),r.util?r.util+' %':'—'])));
+  for(const f of G.SZ.list.filter(r=>!r.sec))
+    H.push(`<div class="note"><b class="cl">Możliwa oszczędność materiału</b><p><strong>${esc(f.gov)}.</strong> ${esc(f.note)}</p></div>`);
+  H.push(`<div class="note"><b class="cl">Przyjęte obciążenia</b><p>Śnieg strefa ${P.SNOW} — ${G.SZ.snow} kN/m² · wiatr ${G.SZ.wind} kN/m² · podłoga 150 kg/m². Ugięcia: płatew i oczep L/200, rygle L/150, legary L/300. Sprawdzenie uproszczone; przy strefie śniegowej 4 zleć obliczenia konstruktorowi.</p></div>`);
+  H.push(`<h3>5 · Zapotrzebowanie na stal</h3>`);
+  H.push(tbl([['Profil',0,1],['Elem.',1],['Razem',1],['Prętów 6 m',1],['Masa',1],['Koszt',1]],
+    C.ST.map(p=>[p.name,p.n,num(p.total)+' m',p.bars+(p.over?' ⚠':''),Math.round(p.kg)+' kg',zl(p.zl)]),
+    ['Razem',C.ST.reduce((s,x)=>s+x.n,0),num(C.ST.reduce((s,x)=>s+x.total,0))+' m',
+     C.ST.reduce((s,x)=>s+x.bars,0),Math.round(C.kg)+' kg',zl(C.ST.reduce((s,x)=>s+x.zl,0))]));
+  if(C.ST.some(p=>p.over)) H.push(`<div class="warn"><b class="cl">Elementy dłuższe niż 6 m</b><p>Oznaczone ⚠ nie zmieszczą się w standardowym pręcie — zamów pręty 12 m albo zaprojektuj styk nad podporą (nigdy w przęśle).</p></div>`);
+  H.push(`<h3>6 · Lista cięcia wg zespołów</h3>`);
+  H.push(`<p>Każdy panel spawasz osobno, na płasko. Dopiero potem stawiasz ramy, łączysz w narożnikach i kładziesz na nie ramę dachu.</p>`);
+  const byAsm={};
+  for(const c of BOM.cut){ byAsm[c.asm]=byAsm[c.asm]||{}; (byAsm[c.asm][c.p]=byAsm[c.asm][c.p]||[]).push(c.l); }
+  const ORD=['Ściana przednia','Ściana prawa','Ściana tylna','Ściana lewa','Ściana działowa',
+             'Rama dachu','Ruszt podłogi','Drewutnia','Fundament'];
+  const keys=Object.keys(byAsm).sort((a,b)=>
+    (ORD.indexOf(a)<0?99:ORD.indexOf(a))-(ORD.indexOf(b)<0?99:ORD.indexOf(b)));
+  const cutRows=[];
+  for(const k of keys){
+    const tot=Object.values(byAsm[k]).flat().reduce((s,v)=>s+v,0)/1000;
+    cutRows.push({grp:k+' — razem '+num(tot)+' m'});
+    for(const pn of Object.keys(byAsm[k]).sort()){
+      const cnt={}; for(const l of byAsm[k][pn]) cnt[l]=(cnt[l]||0)+1;
+      for(const l of Object.keys(cnt).map(Number).sort((a,b)=>b-a)) cutRows.push([pn,l+' mm',cnt[l]]);
+    }
+  }
+  H.push(tbl([['Profil',0,1],['Długość',0,1],['Szt.',1]],cutRows));
+  H.push(`<h3>7 · Obróbki blacharskie</h3>`);
+  H.push(`<p>Wszystkie z blachy 0,5 mm w RAL 7016, gięte na krawędziarce. „Rozwinięcie" to szerokość pasa, z którego obróbkę się gnie — po niej zamawiasz materiał. Przekroje z wymiarami odcinków są na arkuszach <strong>B</strong> w eksporcie PDF.</p>`);
+  const FL=flashings(G);
+  H.push(tbl([['Nr',1],['Obróbka'],['Rozwinięcie',1],['Długość',1],['Szt.',1],['Razem',1],['Uwaga']],
+    FL.map((f,i)=>[String(i+1),f.n,f.dev+' mm',f.len+' mm',String(f.q),num(f.len*f.q/1000)+' mb',f.note]),
+    ['','Razem obróbek','—','—',String(FL.reduce((a,f)=>a+f.q,0)),
+     num(FL.reduce((a,f)=>a+f.len*f.q,0)/1000)+' mb','']));
+  {const m2=FL.reduce((a,f)=>a+f.dev*f.len*f.q,0)/1e6;
+   H.push(`<div class="note"><b class="cl">Materiał na obróbki</b><p>Suma rozwinięć razy długości to <strong>${num(m2)} m²</strong> blachy płaskiej — ok. <strong>${Math.ceil(m2/2.5*1.2)} arkuszy 1250 × 2000</strong> z 20 % zapasu na odpad przy cięciu pasów.</p></div>`);}
+  H.push(`<h3>8 · Poszycie i łączniki</h3>`);
+  H.push(tbl([['Pozycja'],['Ilość',1]],[
+    [PW().n+' 0,5 mm RAL 7016 mat — ściany, pionowo, moduł '+PW().pitch+' mm',num(C.wallM2)+' m²'],
+    ...(BOM.accM2?[['— w tym pole akcentowe, kolor '+P.bat.color,num(BOM.accM2*1.15)+' m²']]:[]),
+    [PRf().n+' 0,5 mm z filcem antykondensacyjnym — dach',num(C.roofM2)+' m²'],
+
+    ['Wkręty farmerskie 4,8 z podkładką EPDM, łeb RAL 7016',C.screws+' szt.'],
+    ['Taśma butylowa 15×2 mm',Math.ceil((BOM.roof/3+BOM.trim)/10)+' rolek'],
+    ...(BOM.bat>0?[['Lamele elewacyjne '+P.bat.w+'×'+P.bat.d+', kolor '+P.bat.color,Math.ceil(BOM.bat)+' mb']]:[])
+  ]));
+  H.push(`<h3>9 · Stolarka i okucia</h3>`);
+  const st=[...BOM.glass.map(g=>[g.n,(g.q||1)+' szt.',zl(g.zl*(g.q||1))]),
+            ...BOM.hw.filter(h=>h.zl).map(h=>[h.n,num(h.q,h.u==='m³'?1:0)+' '+h.u,zl(h.q*h.zl)])];
+  H.push(tbl([['Pozycja'],['Ilość',1],['Koszt',1]],st));
+  H.push(`<h3>10 · Kosztorys materiałowy</h3>`);
+  H.push(tbl([['Pozycja'],['Koszt',1]],C.rows.map(r=>[r.n,zl(r.zl)]),['Razem',zl(C.tot)]));
+  H.push(`<h3>11 · Kolejność montażu</h3>`);
+  H.push(`<ol class="ml">
+   <li><strong>Cztery panele ścienne na płasko.</strong> Rygiel dolny i oczep, między nie słupy, ościeżnice i rygle. Sczep punktowo, sprawdź przekątne, dopiero potem spawaj na okrągło. Panel przedni i tylny mają pełną długość ${Math.round(G.WL.front.len)} mm, boczne są krótsze o 2 × ${G.PD} mm i wchodzą między nie.</li>
+   <li><strong>Rama dachu osobno</strong> — drabina ${Math.round(G.R.x1-G.R.x0)} × ${Math.round(G.R.z1-G.R.z0)} mm: dwie belki obwodowe i płatwie co ${P.PUR} mm, spawana na ziemi.</li>
+   <li><strong>Podwaliny i podłoga</strong> — ${P.FOUND==='piles'?G.piles.length+' stopek wypoziomowanych w jednej płaszczyźnie ±5 mm':'podsypka wyrównana ±5 mm'}, legary co ${P.JOIST} mm.</li>
+   <li><strong>Stawianie</strong> — najpierw panel tylny i przedni, pionowane i podparte zastrzałami, potem boczne między nie. Narożniki spawane na całej wysokości albo skręcane co 400 mm.</li>
+   <li><strong>Rama dachu na oczepy</strong> — kątowniki 60×60×5 na śruby M10 albo spoina pachwinowa a4 co drugi węzeł.</li>
+   <li><strong>Antykorozja przed poszyciem</strong> — szlif spoin, cynk w sprayu, podkład epoksydowy, nawierzchniowa. Potem podłoga, dach, obróbki i blacha ścienna.</li>
+  </ol>`);
+  H.push(`<h3>12 · Technologia spawania paneli</h3>`);
+  H.push(`<p>Panel prostokątny wybacza mniej niż konstrukcja spawana w pionie — jeśli wyjdzie skręcony, zobaczysz to dopiero przy stawianiu ścian. Poniżej kolejność, która utrzymuje przekątne.</p>`);
+  H.push(tbl([['Krok',1],['Czynność'],['Dlaczego tak']],[
+    ['1','Cięcie na wymiar z tolerancją ±1 mm, czoła prostopadłe',
+      'Żadna sekwencja spawania nie nadrobi złego pasowania — to najczęstsza przyczyna skręconej ramy.'],
+    ['2','Ułożenie na płaskim stole albo na wypoziomowanych podkładach; docisk do podłoża',
+      'Panel spawany „na oko" na nierównym gruncie wychodzi zwichrowany, choć przekątne się zgadzają.'],
+    ['3','Sczepianie: krótkie tacki 8–10 mm, najpierw dwa przeciwległe narożniki, potem pozostałe',
+      'Sczepianie po kolei ciągnie ramę w jedną stronę; przeciwległe znoszą się nawzajem.'],
+    ['4','Pomiar obu przekątnych po sczepieniu, korekta przed spawaniem właściwym',
+      'Po pełnych spoinach nie poprawisz już nic bez cięcia.'],
+    ['5','Spoiny zewnętrzne i doczołowe najpierw, wewnętrzne pachwinowe na końcu',
+      'Spoiny wewnętrzne kurczą się najmocniej i wyginają ramę do środka — robione na końcu mają mniej materiału do pociągnięcia.'],
+    ['6','Spawać odcinkami 25–50 mm, parami po przeciwnych stronach węzła, z przerwami na stygnięcie',
+      'Ciągła spoina na ściance 2 mm wprowadza tyle ciepła, że profil faluje między słupami.'],
+    ['7','MIG/MAG drut 0,8 mm, prąd na dolnej granicy zakresu, wylot drutu krótki',
+      'Przy ściance 2 mm nadmiar prądu przepala profil, a przepalenie osłabia węzeł bardziej niż mała spoina.'],
+    ['8','Spoina pachwinowa a3 na trzech bokach profilu, czwarty bok wolny',
+      'Otwarty bok daje ujście wilgoci z wnętrza profilu — zamknięty profil z wodą rozsadza się zimą.'],
+    ['9','Zaślepienie otwartych końców profili po spawaniu',
+      'Woda wchodząca kapilarnie w rurę to najczęstsza przyczyna korozji od środka.'],
+    ['10','Kontrola przekątnych panelu po wystygnięciu, przed zdjęciem ze stołu',
+      'Ostygnięta rama pokazuje rzeczywistą geometrię; ciepła zawsze mierzy się „dobrze".']
+  ]));
+  {const G2=G, dg=[];
+   for(const k of SIDES){const w=G2.WL[k];
+     dg.push([('Panel '+PL[k]),Math.round(w.p1-w.p0)+' × '+Math.round(w.top),
+       Math.round(Math.hypot(w.p1-w.p0,w.top))]);}
+   if(G2.hasW) dg.push(['Panel działowy',Math.round(G2.DIV.p1-G2.DIV.p0)+' × '+Math.round(G2.DIV.top),
+     Math.round(Math.hypot(G2.DIV.p1-G2.DIV.p0,G2.DIV.top))]);
+   dg.push(['Rama dachu',Math.round(G2.R.x1-G2.R.x0)+' × '+Math.round(G2.R.z1-G2.R.z0),
+     Math.round(Math.hypot(G2.R.x1-G2.R.x0,G2.R.z1-G2.R.z0))]);
+   H.push(`<h3 style="border:0;padding:0;margin:22px 0 8px;font-size:14px">Przekątne kontrolne</h3>`);
+   H.push(tbl([['Zespół'],['Wymiar w osiach',1],['Przekątna',1]],
+     dg.map(r=>[r[0],r[1]+' mm',r[2]+' mm'])));
+   H.push(`<div class="note"><b class="cl">Tolerancja</b><p>Obie przekątne w jednym zespole nie powinny różnić się o więcej niż <strong>3 mm</strong>. Powyżej 5 mm panele nie złożą się w prostokąt i narożniki rozjadą się o tyle, ile brakuje — wtedy obróbka narożna nie przylega i zostaje szczelina.</p></div>`);}
+  H.push(`<h3>13 · Uwagi do tej konfiguracji</h3>`);
+  for(const [t,ti,tx] of warnings(R))
+    H.push(`<div class="${t}"><b class="cl">${t==='warn'?'Uwaga':'Do sprawdzenia'}</b><p><strong>${esc(ti)}.</strong> ${esc(tx)}</p></div>`);
+  return H.join('');
+}
+function docMD(R){
+  const {G,BOM}=R, C=costing(R), f=facts(R), L=[];
+  const row=a=>'| '+a.join(' | ')+' |';
+  L.push('# Projekt wykonawczy — blaszak '+num((G.bx1-G.bx0)/1000,2)+' × '+num((G.bz1-G.bz0)/1000,2)+' m');
+  L.push('');L.push('Wygenerowane z konfiguratora. Wymiary w mm.');L.push('');
+  L.push('## 1. Wymiary');L.push('');
+  L.push(row(['Pozycja','Wartość']));L.push(row(['---','---']));
+  for(const [a,b] of [['Domek — obrys szkieletu',G.W+' × '+G.D],
+    ['Drewutnia',G.hasW?G.WD+' mm od strony '+PL[G.WS]:'brak'],
+    ['Obrys całkowity',(G.bx1-G.bx0)+' × '+(G.bz1-G.bz0)+' — '+num(f.area)+' m²'],
+    ['Attyka','+'+P.H_ATT],
+    ['Spadek',num(P.SLOPE)+' % w stronę: '+PL[G.SD]+' ('+f.drop+' mm na '+f.span+' mm)'],
+    ['Połać wysoka / niska','+'+Math.round(G.HI)+' / +'+Math.round(G.LO)],
+    ['Światło wysokie / niskie',f.hiClear+' / '+f.loClear],
+    ['Posadowienie',P.FOUND==='piles'?'stopki śrubowe 68×865':'bezpośrednio na gruncie'],
+    ['Pojemność drewutni',f.wood>0.05?num(f.wood)+' mp':'—']]) L.push(row([a,b]));
+  L.push('');L.push('## 2. Otwory');L.push('');
+  L.push(row(['Element','Ściana','Pozycja od lewej','Szerokość','Wysokość','Parapet']));
+  L.push(row(['---','---','---','---','---','---']));
+  for(const k of SIDES) for(const h of G.holes[k])
+    L.push(row([{door:'Drzwi',winF:'Okno pionowe FIX',vnt:'Wywietrznik uchylny górą',cler:'Świetlik'}[h.kind],
+      PL[k],Math.round(h.pos),Math.round(h.w),h.h,h.sill||0]));
+  for(const v of G.vents) L.push(row(['Kratka wentylacyjna',PL[v.wall],Math.round(v.pos),v.w,v.h,v.y]));
+  L.push('');L.push('## 3. Szkielet — rozstawy');L.push('');
+  L.push(row(['Ściana','Długość','Góra','Słupów','Rozstaw','Rygle poziome']));L.push(row(['---','---','---','---','---','---']));
+  for(const k of SIDES){const w=G.WL[k], n=Math.max(1,Math.round(w.len/P.POST));
+    const ry=[];for(let y=750;y<w.top-260;y+=750)ry.push(y);
+    L.push(row([PL[k]+(w.open?' (otwarta)':''),Math.round(w.len),'+'+Math.round(w.top),n+1,Math.round(w.len/n),ry.join(' / ')||'—']));}
+  L.push(row(['Płatwie','rozpiętość '+f.span,'—',Math.round(f.span/P.PUR)+1,P.PUR,'—']));
+  L.push('');L.push('## 4. Zapotrzebowanie na stal');L.push('');
+  L.push(row(['Profil','Elementów','Razem [m]','Prętów 6 m','Masa [kg]','Koszt']));L.push(row(['---','---','---','---','---','---']));
+  for(const p of C.ST) L.push(row([p.name,p.n,num(p.total),p.bars+(p.over?' (>6 m!)':''),Math.round(p.kg),zl(p.zl)]));
+  L.push(row(['**Razem**',C.ST.reduce((s,x)=>s+x.n,0),num(C.ST.reduce((s,x)=>s+x.total,0)),
+    C.ST.reduce((s,x)=>s+x.bars,0),Math.round(C.kg),zl(C.ST.reduce((s,x)=>s+x.zl,0))]));
+  L.push('');L.push('## 5. Lista cięcia');L.push('');
+  for(const p of C.ST){
+    L.push('### '+p.name);L.push('');L.push(row(['Długość [mm]','Sztuk']));L.push(row(['---','---']));
+    const cnt={};for(const l of p.lens)cnt[l]=(cnt[l]||0)+1;
+    for(const l of Object.keys(cnt).map(Number).sort((a,b)=>b-a)) L.push(row([l,cnt[l]]));
+    L.push('');
+  }
+  L.push('## 6. Poszycie i łączniki');L.push('');
+  L.push(row(['Pozycja','Ilość']));L.push(row(['---','---']));
+  L.push(row(['Blacha T7 0,5 RAL 7016 mat (ściany, pionowo)',num(C.wallM2)+' m²']));
+  L.push(row(['Blacha T18 0,5 z filcem antykondensacyjnym (dach)',num(C.roofM2)+' m²']));
+  L.push(row(['Obróbki gięte RAL 7016',num(BOM.trim)+' mb']));
+  L.push(row(['Wkręty farmerskie 4,8 RAL 7016',C.screws+' szt.']));
+  if(BOM.bat>0) L.push(row(['Lamele '+P.bat.w+'×'+P.bat.d+' '+P.bat.color,Math.ceil(BOM.bat)+' mb']));
+  L.push('');L.push('## 7. Stolarka i okucia');L.push('');
+  L.push(row(['Pozycja','Ilość','Koszt']));L.push(row(['---','---','---']));
+  for(const g of BOM.glass) L.push(row([g.n,(g.q||1)+' szt.',zl(g.zl*(g.q||1))]));
+  for(const h of BOM.hw) if(h.zl) L.push(row([h.n,num(h.q,h.u==='m³'?1:0)+' '+h.u,zl(h.q*h.zl)]));
+  L.push('');L.push('## 8. Kosztorys');L.push('');
+  L.push(row(['Pozycja','Koszt']));L.push(row(['---','---']));
+  for(const r of C.rows) L.push(row([r.n,zl(r.zl)]));
+  L.push(row(['**Razem materiały**','**'+zl(C.tot)+'**']));
+  L.push('');L.push('## 9. Technologia spawania paneli');L.push('');
+  for(const [a,b] of [
+    ['Cięcie','tolerancja ±1 mm, czoła prostopadłe — złe pasowanie psuje ramę bardziej niż zła spoina'],
+    ['Podłoże','płaski stół albo wypoziomowane podkłady, panel dociśnięty'],
+    ['Sczepianie','tacki 8–10 mm, najpierw dwa przeciwległe narożniki'],
+    ['Kontrola','pomiar obu przekątnych po sczepieniu, korekta przed spawaniem'],
+    ['Kolejność','spoiny zewnętrzne najpierw, wewnętrzne pachwinowe na końcu'],
+    ['Technika','odcinki 25–50 mm, parami po przeciwnych stronach, przerwy na stygnięcie'],
+    ['Parametry','MIG/MAG drut 0,8, prąd na dolnej granicy — ścianka 2 mm łatwo się przepala'],
+    ['Spoina','pachwinowa a3 na trzech bokach, czwarty wolny (ujście wilgoci)'],
+    ['Po spawaniu','zaślepić końce profili, zmierzyć przekątne po wystygnięciu']])
+    L.push('- **'+a+'.** '+b);
+  L.push('');L.push('Przekątne kontrolne (różnica max 3 mm):');L.push('');
+  L.push(row(['Zespół','W osiach','Przekątna']));L.push(row(['---','---','---']));
+  for(const k of SIDES){const w=G.WL[k];
+    L.push(row(['Panel '+PL[k],Math.round(w.p1-w.p0)+' × '+Math.round(w.top),
+      Math.round(Math.hypot(w.p1-w.p0,w.top))]));}
+  if(G.hasW) L.push(row(['Panel działowy',Math.round(G.DIV.p1-G.DIV.p0)+' × '+Math.round(G.DIV.top),
+    Math.round(Math.hypot(G.DIV.p1-G.DIV.p0,G.DIV.top))]));
+  L.push(row(['Rama dachu',Math.round(G.R.x1-G.R.x0)+' × '+Math.round(G.R.z1-G.R.z0),
+    Math.round(Math.hypot(G.R.x1-G.R.x0,G.R.z1-G.R.z0))]));
+  L.push('');L.push('## 10. Uwagi do tej konfiguracji');L.push('');
+  for(const [t,ti,tx] of warnings(R)) L.push('- **'+ti+'.** '+tx);
+  L.push('');L.push('---');L.push('');
+  L.push('Ceny orientacyjne — zweryfikuj u dostawcy. Płatwie sprawdzone dla stref śniegowych 1–3.');
+  L.push('Parametry źródłowe: `'+JSON.stringify(P).slice(0,4000)+'`');
+  return L.join('\n');
+}
+
+/* ==========================================================================
+   RENDERER WebGL2
+   ========================================================================== */
+const cv=document.getElementById('cv'), vp=document.getElementById('vp');
+const gl=cv.getContext('webgl2',{antialias:true,alpha:false});
+let G3=null, spinOn=false;
+const GROUPS=['ground','frame','skin','trim','bat','wood','glow'];
+const GB={}; let scene=null;
+
+if(!gl){ G3={grab:()=>Promise.resolve('')};
+  vp.insertAdjacentHTML('beforeend','<div class="fail">Ta przeglądarka nie ma WebGL 2 — podgląd 3D nie zadziała, ale rysunki i zestawienia niżej działają normalnie.</div>'); cv.style.display='none'; }
+else{(function(){
+const VS=`#version 300 es
+in vec3 aPos; in vec3 aNrm; in vec4 aCol; uniform mat4 uVP,uLVP;
+out vec3 vN,vW; out vec4 vC,vL;
+void main(){vN=aNrm;vW=aPos;vC=aCol;vL=uLVP*vec4(aPos,1.);gl_Position=uVP*vec4(aPos,1.);}`;
+const FS=`#version 300 es
+precision highp float; precision highp sampler2DShadow;
+in vec3 vN,vW; in vec4 vC,vL;
+uniform vec3 uCam,uLdir,uSun,uSky,uGnd,uHaze,uGcol; uniform vec2 uCtr;
+uniform float uFade,uTexel,uEmit,uLedN,uLedP; uniform vec3 uLedA[4],uLedB[4],uLedD[4],uLedC;
+uniform float uLmpN; uniform vec3 uLmpP[3],uLmpNr[3],uLmpC[3],uLmpK[3];
+uniform sampler2DShadow uSh;
+out vec4 frag;
+float shade(float ndl){vec3 p=vL.xyz/vL.w*.5+.5;
+  if(p.z>1.||p.x<0.||p.x>1.||p.y<0.||p.y>1.)return 1.;
+  p.z-=max(.0075*(1.-ndl),.0028); float s=0.;
+  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
+    s+=texture(uSh,vec3(p.xy+vec2(float(i),float(j))*uTexel,p.z));
+  return s/9.;}
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){
+  if(uEmit>.5){ frag=vec4(pow(clamp(vC.rgb*(.22+uLedP*4.0),0.,1.),vec3(1./2.2)),1.); return; }
+  vec3 N=normalize(vN); if(!gl_FrontFacing)N=-N;
+  vec3 Vv=normalize(uCam-vW),L=normalize(uLdir),H=normalize(L+Vv);
+  float ndl=max(dot(N,L),0.), sh=shade(ndl);
+  vec3 base=uFade>.5?uGcol:vC.rgb;
+  vec3 hemi=mix(uGnd,uSky,N.y*.5+.5);
+  vec3 col=base*(hemi+uSun*ndl*sh);
+  col+=uSun*pow(max(dot(N,H),0.),52.)*vC.a*sh*1.5;
+  col+=uSky*pow(1.-max(dot(N,Vv),0.),4.5)*vC.a*.35;
+  for(int i=0;i<4;i++){
+    if(float(i)>=uLedN) break;
+    vec3 A=uLedA[i], AB=uLedB[i]-A, Nl=uLedD[i];
+    float t=clamp(dot(vW-A,AB)/max(dot(AB,AB),1e-3),0.,1.);
+    vec3 Q=A+AB*t, dv=vW-Q; float dd=length(dv);
+    if(dot(dv,Nl)<-60.0) continue;            // fragment za ścianą — światło tam nie dochodzi
+    vec3 Lv=-dv/max(dd,1e-3);
+    float down=clamp(-Lv.y*.72+.46,0.,1.);
+    float att=1.0/(1.0+dd*dd/1400000.0);
+    col+=base*uLedC*uLedP*8.5*down*att*max(dot(N,Lv),0.);
+    col+=uLedC*uLedP*.9*att*down*pow(max(dot(N,Lv),0.),3.0);
+  }
+  /* kinkiety — kształt wiązki zależy od typu oprawy */
+  for(int i=0;i<3;i++){
+    if(float(i)>=uLmpN) break;
+    vec3 dv=vW-uLmpP[i]; float dd=length(dv);
+    if(dot(dv,uLmpNr[i])<-70.0) continue;
+    vec3 u=dv/max(dd,1e-3);
+    float ty=uLmpK[i].x, g;
+    if(ty<0.5)      g=pow(clamp(abs(u.y),0.,1.),4.0)*(1.-clamp(dot(u,uLmpNr[i]),0.,1.)*.75);
+    else if(ty<1.5) g=pow(clamp(-u.y,0.,1.),6.0);
+    else if(ty<2.5) g=pow(clamp(-u.y,0.,1.),1.6)*(1.-clamp(dot(u,uLmpNr[i]),0.,1.)*.55);
+    else if(ty<3.5) g=.50+.50*clamp(-u.y,0.,1.);
+    else            g=pow(1.-clamp(abs(u.y),0.,1.),6.0);
+    float att=1.0/(1.0+dd*dd/1100000.0);
+    col+=base*uLmpC[i]*uLmpK[i].y*7.0*g*att*max(dot(N,-u),0.);
+    col+=uLmpC[i]*uLmpK[i].y*.8*g*att*pow(max(dot(N,-u),0.),3.0);
+  }
+  if(uFade>.5) col=mix(col,uHaze,smoothstep(1500.,6800.,length(vW.xz-uCtr)));
+  frag=vec4(pow(aces(col),vec3(1./2.2)),1.);}`;
+const DVS=`#version 300 es
+in vec3 aPos; uniform mat4 uLVP; void main(){gl_Position=uLVP*vec4(aPos,1.);}`;
+const DFS=`#version 300 es
+precision highp float; void main(){}`;
+const BVS=`#version 300 es
+const vec2 q[3]=vec2[3](vec2(-1.,-1.),vec2(3.,-1.),vec2(-1.,3.));
+out vec2 uv; void main(){uv=q[gl_VertexID]*.5+.5;gl_Position=vec4(q[gl_VertexID],0.,1.);}`;
+const BFS=`#version 300 es
+precision highp float; in vec2 uv; uniform vec3 uA,uB; out vec4 f;
+void main(){f=vec4(mix(uB,uA,pow(uv.y,.85)),1.);}`;
+function prog(vs,fs){const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);
+  if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;};
+  const p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,vs));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,fs));
+  gl.bindAttribLocation(p,0,'aPos');gl.bindAttribLocation(p,1,'aNrm');gl.bindAttribLocation(p,2,'aCol');
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p;}
+const pM=prog(VS,FS),pD=prog(DVS,DFS),pB=prog(BVS,BFS);
+const U=n=>gl.getUniformLocation(pM,n);
+const uni={VP:U('uVP'),LVP:U('uLVP'),cam:U('uCam'),ld:U('uLdir'),sun:U('uSun'),sky:U('uSky'),
+  gnd:U('uGnd'),haze:U('uHaze'),gcol:U('uGcol'),ctr:U('uCtr'),fade:U('uFade'),texel:U('uTexel'),sh:U('uSh'),
+  emit:U('uEmit'),ledN:U('uLedN'),ledP:U('uLedP'),ledC:U('uLedC'),
+  ledA:U('uLedA[0]'),ledB:U('uLedB[0]'),ledD:U('uLedD[0]'),
+  lmpN:U('uLmpN'),lmpP:U('uLmpP[0]'),lmpNr:U('uLmpNr[0]'),lmpC:U('uLmpC[0]'),lmpK:U('uLmpK[0]')};
+const uDL=gl.getUniformLocation(pD,'uLVP'), uBA=gl.getUniformLocation(pB,'uA'), uBB=gl.getUniformLocation(pB,'uB');
+const eV=gl.createVertexArray();
+const SM=2048, smT=gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D,smT);
+gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SM,SM);
+for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],
+  [gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],
+  [gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])
+  gl.texParameteri(gl.TEXTURE_2D,k,v);
+const smF=gl.createFramebuffer();
+gl.bindFramebuffer(gl.FRAMEBUFFER,smF);
+gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,smT,0);
+gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+for(const k of GROUPS) GB[k]={vao:gl.createVertexArray(),buf:gl.createBuffer(),n:0,on:true};
+G3={upload(k,M){const g=GB[k],n=M.p.length/3,d=new Float32Array(n*10);
+  for(let i=0;i<n;i++){d[i*10]=M.p[i*3];d[i*10+1]=M.p[i*3+1];d[i*10+2]=M.p[i*3+2];
+    d[i*10+3]=M.n[i*3];d[i*10+4]=M.n[i*3+1];d[i*10+5]=M.n[i*3+2];
+    d[i*10+6]=M.c[i*4];d[i*10+7]=M.c[i*4+1];d[i*10+8]=M.c[i*4+2];d[i*10+9]=M.c[i*4+3];}
+  gl.bindVertexArray(g.vao);gl.bindBuffer(gl.ARRAY_BUFFER,g.buf);
+  gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,40,0);
+  gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,40,12);
+  gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.FLOAT,false,40,24);
+  gl.bindVertexArray(null);g.n=n;}};
+const cam={az:-0.62,el:0.28,dist:9600,target:[1000,1300,2000],pan:[0,0,0]};
+let FIT=9600;
+let want=null;
+const eye=()=>{const c=Math.cos(cam.el);return[cam.target[0]+cam.pan[0]+cam.dist*Math.sin(cam.az)*c,
+  cam.target[1]+cam.pan[1]+cam.dist*Math.sin(cam.el), cam.target[2]+cam.pan[2]+cam.dist*Math.cos(cam.az)*c];};
+const tgt=()=>[cam.target[0]+cam.pan[0],cam.target[1]+cam.pan[1],cam.target[2]+cam.pan[2]];
+const ptrs=new Map(); let mode=null,last=null,pinch=0;
+cv.addEventListener('pointerdown',e=>{
+  const ae=document.activeElement;
+  if(ae&&(ae.tagName==='INPUT'||ae.tagName==='SELECT')) ae.blur();
+  if(window.EDIT&&window.EDIT.down&&e.button===0&&window.EDIT.down(e)) return;
+  cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  mode=(e.button===2||e.shiftKey)?'pan':'orbit';last=[e.clientX,e.clientY];want=null;cv.classList.add('drag');});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;
+  ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    if(pinch)cam.dist=Math.min(40000,Math.max(1800,cam.dist*pinch/d));pinch=d;return;}
+  if(!last)return; const dx=e.clientX-last[0],dy=e.clientY-last[1];last=[e.clientX,e.clientY];
+  if(mode==='pan'){const s=cam.dist*.0011;
+    cam.pan[0]-=Math.cos(cam.az)*dx*s;cam.pan[2]+=Math.sin(cam.az)*dx*s;cam.pan[1]+=dy*s;}
+  else{cam.az-=dx*.007;cam.el=Math.min(1.45,Math.max(-.18,cam.el+dy*.006));}});
+const endP=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=0;if(!ptrs.size){last=null;cv.classList.remove('drag');}};
+cv.addEventListener('pointerup',endP);cv.addEventListener('pointercancel',endP);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('wheel',e=>{e.preventDefault();want=null;
+  cam.dist=Math.min(40000,Math.max(1800,cam.dist*Math.exp(e.deltaY*.0011)));},{passive:false});
+const VIEWS={eye:{az:-.34,el:.015,f:1.30},iso:{az:-.62,el:.28,f:1.12},
+  wood:{az:-1.42,el:.26,f:1.12},roof:{az:-.90,el:.95,f:1.48}};
+document.querySelectorAll('.views button').forEach(b=>b.onclick=()=>{
+  const V0=VIEWS[b.dataset.view], v={az:V0.az,el:V0.el,dist:FIT*V0.f};
+  const rot={front:0,left:-Math.PI/2,back:Math.PI,right:Math.PI/2};
+  if(b.dataset.view==='wood'&&rot[P.WOOD_SIDE]!==undefined) v.az=-.42+rot[P.WOOD_SIDE];
+  want=v;cam.pan=[0,0,0];});
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let sky=[0,0,0],skyB=[0,0,0],terr=[0,0,0];
+function readTheme(){sky=srgb(css('--sky-top')||'#DDE5EA');skyB=srgb(css('--sky-bot')||'#C2CBD1');
+  terr=srgb(css('--terrain')||'#AEB4A8');}
+readTheme(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readTheme);
+const LD=V.norm([-.34,.80,.52]); let W0=0,H0=0;
+function resize(){const dpr=Math.min(devicePixelRatio||1,2);
+  const w=Math.round(vp.clientWidth*dpr),h=Math.round(vp.clientHeight*dpr);
+  if(w===W0&&h===H0)return;W0=w;H0=h;cv.width=w;cv.height=h;}
+new ResizeObserver(resize).observe(vp);resize();
+function draw(depth){for(const k of GROUPS){const g=GB[k];if(!g.on||!g.n)continue;
+  if(depth&&(k==='ground'||k==='glow'))continue;
+  if(!depth){gl.uniform1f(uni.fade,k==='ground'?1:0);gl.uniform1f(uni.emit,k==='glow'?1:0);}
+  if(k==='skin')gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);
+  gl.bindVertexArray(g.vao);gl.drawArrays(gl.TRIANGLES,0,g.n);}}
+let lastVP=null, grabReq=null;
+G3.grab=(view)=>new Promise(res=>{
+  const old={az:cam.az,el:cam.el,dist:cam.dist,pan:cam.pan.slice(),target:cam.target.slice()};
+  const v=VIEWS[view||'iso'];
+  Object.assign(cam,{az:v.az,el:v.el,dist:FIT*v.f}); cam.pan=[0,0,0]; want=null;
+  let done=false;
+  const fin=u=>{ if(done)return; done=true;
+    Object.assign(cam,{az:old.az,el:old.el,dist:old.dist});
+    cam.pan=old.pan; cam.target=old.target; want=null; res(u); };
+  grabReq={fin};
+  setTimeout(()=>fin(''),1500);            // renderer milczy — zapis i tak ma przejść
+});
+G3.ray=(nx,ny)=>{
+  const e=eye(), t=tgt();
+  const fwd=V.norm(V.sub(t,e));
+  const rt=V.norm(V.cross(fwd,[0,1,0])), up=V.cross(rt,fwd);
+  const tf=Math.tan(.56/2), asp=cv.width/cv.height;
+  return {o:e, d:V.norm(V.add(fwd,V.add(V.mul(rt,nx*tf*asp),V.mul(up,ny*tf))))};
+};
+G3.project=pt=>{
+  if(!lastVP) return null; const m=lastVP;
+  const x=m[0]*pt[0]+m[4]*pt[1]+m[8]*pt[2]+m[12];
+  const y=m[1]*pt[0]+m[5]*pt[1]+m[9]*pt[2]+m[13];
+  const w=m[3]*pt[0]+m[7]*pt[1]+m[11]*pt[2]+m[15];
+  if(w<=1e-3) return null;
+  const r=cv.getBoundingClientRect();
+  return [(x/w*.5+.5)*r.width, (1-(y/w*.5+.5))*r.height];
+};
+G3.focus=(c,d)=>{cam.target=c.slice();cam.pan=[0,0,0];if(d)cam.dist=d;want=null;};
+G3.viewDir=()=>{const e=eye(),t=tgt();return V.norm(V.sub(t,e));};
+function loop(){requestAnimationFrame(loop); if(!scene)return; resize();
+  if(want){cam.az+=(want.az-cam.az)*.14;cam.el+=(want.el-cam.el)*.14;cam.dist+=(want.dist-cam.dist)*.14;
+    if(Math.abs(want.az-cam.az)<.002)want=null;}
+  if(spinOn)cam.az+=.0028;
+  const b=scene.box3,c=[(b.x0+b.x1)/2,(b.y0+b.y1)/2,(b.z0+b.z1)/2];
+  const Rr=.5*Math.hypot(b.x1-b.x0,b.y1-b.y0,b.z1-b.z0);
+  const LVP=mMul(mOrtho(-Rr,Rr,-Rr,Rr,Rr*.4,Rr*4.2),mLook(V.add(c,V.mul(LD,Rr*2.2)),c,[0,1,0]));
+  gl.bindFramebuffer(gl.FRAMEBUFFER,smF);gl.viewport(0,0,SM,SM);
+  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(pD);gl.uniformMatrix4fv(uDL,false,LVP);
+  gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(3.2,6.);draw(true);gl.disable(gl.POLYGON_OFFSET_FILL);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);
+  gl.disable(gl.DEPTH_TEST);gl.depthMask(false);
+  {const d2=Math.pow(Math.max(0,Math.min(1,(P.DAY===undefined?100:P.DAY)/100)),1.5), f=.045+.955*d2;
+   gl.useProgram(pB);
+   gl.uniform3f(uBA,sky[0]*f,sky[1]*f,sky[2]*f);
+   gl.uniform3f(uBB,skyB[0]*f*.8,skyB[1]*f*.8,skyB[2]*f*.85);}
+  gl.bindVertexArray(eV);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
+  const e=eye();
+  const VP=mMul(mPersp(.56,cv.width/cv.height,200,80000),mLook(e,tgt(),[0,1,0]));
+  lastVP=VP;
+  gl.useProgram(pM);gl.uniformMatrix4fv(uni.VP,false,VP);gl.uniformMatrix4fv(uni.LVP,false,LVP);
+  gl.uniform3fv(uni.cam,e);gl.uniform3fv(uni.ld,LD);
+  const dy=Math.pow(Math.max(0,Math.min(1,(P.DAY===undefined?100:P.DAY)/100)),1.5), dl=.045+.955*dy;
+  gl.uniform3f(uni.sun,1.62*dl,1.52*dl,1.33*dl);
+  gl.uniform3f(uni.sky,(.34*sky[0]+.26)*(.12+.88*dl),(.35*sky[1]+.28)*(.12+.88*dl),(.38*sky[2]+.33)*(.15+.85*dl));
+  gl.uniform3f(uni.gnd,.19*dl,.17*dl,.14*dl);
+  gl.uniform3f(uni.haze,skyB[0]*(.05+.95*dl),skyB[1]*(.05+.95*dl),skyB[2]*(.05+.95*dl));
+  {const Ld=(scene.G&&scene.G.leds)||[], nn=Math.min(4,Ld.length);
+   const AA=new Float32Array(12), BB=new Float32Array(12), DD=new Float32Array(12);
+   for(let i=0;i<nn;i++){AA.set(Ld[i].a,i*3);BB.set(Ld[i].b,i*3);DD.set(Ld[i].n,i*3);}
+   gl.uniform3fv(uni.ledA,AA); gl.uniform3fv(uni.ledB,BB); gl.uniform3fv(uni.ledD,DD);
+   gl.uniform1f(uni.ledN,(P.led&&P.led.on)?nn:0);
+   gl.uniform1f(uni.ledP,(P.led&&P.led.on)?(P.led.power/100)*(1.05-.65*dy):0);
+   gl.uniform3fv(uni.ledC,srgb((P.led&&P.led.color)||'#FFC98A'));
+   const Lm=(scene.G&&scene.G.lamps)||[], mn=Math.min(3,Lm.length);
+   const PP=new Float32Array(9),NN=new Float32Array(9),CC=new Float32Array(9),KK=new Float32Array(9);
+   for(let i=0;i<mn;i++){PP.set(Lm[i].p,i*3);NN.set(Lm[i].n,i*3);
+     CC.set(srgb(Lm[i].c),i*3); KK.set([Lm[i].t,Lm[i].pw*(1.08-.62*dy),0],i*3);}
+   gl.uniform1f(uni.lmpN,mn);
+   gl.uniform3fv(uni.lmpP,PP);gl.uniform3fv(uni.lmpNr,NN);
+   gl.uniform3fv(uni.lmpC,CC);gl.uniform3fv(uni.lmpK,KK);}
+  gl.uniform3f(uni.gcol,terr[0]*2.6+.05,terr[1]*2.6+.05,terr[2]*2.5+.05);
+  gl.uniform2f(uni.ctr,scene.center[0],scene.center[2]);gl.uniform1f(uni.texel,1/SM);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,smT);gl.uniform1i(uni.sh,0);
+  draw(false);
+  if(grabReq){
+    const g=grabReq; grabReq=null; let url='';
+    try{ const t=document.createElement('canvas'); t.width=400; t.height=225;
+      t.getContext('2d').drawImage(cv,0,0,400,225);
+      url=t.toDataURL('image/jpeg',0.72); }catch(e){}
+    g.fin(url);
+  }}
+gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
+G3.home=()=>{Object.assign(cam,{az:-.62,el:.28,dist:FIT*1.12});cam.pan=[0,0,0];want=null;};
+G3.center=(c,box)=>{cam.target=c.slice();
+  FIT=Math.max(4200, 1.95*Math.hypot(box.x1-box.x0, box.z1-box.z0, (box.y1-box.y0)*1.4)*0.62);
+  if(!G3.__init){G3.__init=1; cam.dist=FIT*1.12;}};
+loop();
+})();}
+
+/* ==========================================================================
+   PANEL STEROWANIA
+   ========================================================================== */
+let batSel='front';                       // która ściana jest edytowana w sekcji Lamele
+let lampSel=0;                            // który kinkiet jest edytowany
+const rz=p=>p.replace('$',batSel).replace('#',String(lampSel));
+const gp=(o,p)=>rz(p).split('.').reduce((a,k)=>a[k],o);
+const sp=(o,p,v)=>{const k=rz(p).split('.'),l=k.pop();k.reduce((a,x)=>a[x],o)[l]=v;};
+const wallOpts=SIDES.map(k=>[k,PS[k]]);
+/* wymiary, które muszą kończyć się na pełnej fali blachy T7 */
+const SNAPPED=new Set(['W','D','WOOD_D','door.w','winF.w']);
+const MODUL=()=>PW().pitch;
+function snapAll(){ if(!P.SNAP)return; const m=MODUL();
+  P.W=Math.round(P.W/m)*m; P.D=Math.round(P.D/m)*m;
+  P.WOOD_D=Math.round(P.WOOD_D/m)*m;
+  P.door.w=Math.max(m*4,Math.round(P.door.w/m)*m);
+  P.winF.w=Math.max(m*2,Math.round(P.winF.w/m)*m); }
+const CFG=[
+ ['Bryła',1,[
+  {t:'rng',p:'W',l:'Szerokość domku',min:1800,max:4500,st:50},
+  {t:'rng',p:'D',l:'Głębokość',min:2000,max:7000,st:100},
+  {t:'rng',p:'H_ATT',l:'Wysokość attyki',min:1900,max:2800,st:25},
+  {t:'seg',p:'FOUND',l:'Posadowienie',o:[['piles','Stopki śrubowe'],['ground','Wprost na gruncie']]},
+  {t:'sel2',p:'SHEET_W',l:'Panel ścienny',o:Object.keys(PANELS).map(k=>[k,PANELS[k].n])},
+  {t:'sel2',p:'SHEET_R',l:'Blacha dachowa',o:Object.keys(ROOFS).map(k=>[k,ROOFS[k].n])},
+  {t:'tog',p:'SNAP',l:'Wymiary na pełną falę panelu'},
+  {t:'inf',l:'Blacha T7 ma moduł 183 mm. Przy włączonym dociąganiu szerokość, głębokość, drewutnia i szerokość drzwi są wielokrotnością fali — arkusz kończy się grzbietem, do którego przykręcasz obróbkę.'}]],
+ ['Dach',1,[
+  {t:'rng',p:'SLOPE',l:'Spadek',min:0,max:14,st:.5,f:v=>num(v)+' %'},
+  {t:'seg',p:'SNOW',l:'Strefa śniegowa',o:[[1,'1'],[2,'2'],[3,'3'],[4,'4']]},
+  {t:'seg',p:'SLOPE_DIR',l:'Woda spływa w stronę',o:wallOpts},
+  {t:'rng',p:'ATT_GAP',l:'Attyka ponad połacią',min:40,max:400,st:10},
+  {t:'rng',p:'PUR',l:'Rozstaw płatwi',min:500,max:1200,st:50}]],
+ ['Drewutnia',1,[
+  {t:'seg',p:'WOOD_SIDE',l:'Ściana',o:[['none','Brak'],...wallOpts]},
+  {t:'rng',p:'WOOD_D',l:'Głębokość',min:400,max:1600,st:50},
+  {t:'rng',p:'OVER',l:'Wysięg dachu',min:0,max:700,st:25},
+  {t:'tog',p:'WOOD_POSTS',l:'Podpory od strony otwartej'},
+  {t:'tog',p:'WOOD_DECK',l:'Ruszt pod stosem'},
+  {t:'rng',p:'LOG.deck',l:'Wysokość rusztu',min:60,max:400,st:10},
+  {t:'inf',l:'Bez podpór dach nad drewutnią pracuje jako wspornik ramy dachowej — otwór zostaje pusty na całej długości.'}]],
+ ['Drzwi',1,[
+  {t:'seg',p:'door.wall',l:'Ściana',o:wallOpts},
+  {t:'rng',p:'door.pos',l:'Pozycja od lewej krawędzi',min:100,max:6000,st:25,dyn:'door.wall'},
+  {t:'rng',p:'door.w',l:'Szerokość',min:700,max:2000,st:50},
+  {t:'rng',p:'door.h',l:'Wysokość',min:1700,max:2200,st:25}]],
+ ['Okno pionowe',0,[
+  {t:'tog',p:'winF.on',l:'Okno włączone'},
+  {t:'seg',p:'winF.wall',l:'Ściana',o:wallOpts},
+  {t:'rng',p:'winF.pos',l:'Pozycja od lewej',min:100,max:6000,st:25,dyn:'winF.wall'},
+  {t:'rng',p:'winF.w',l:'Szerokość',min:300,max:1400,st:50},
+  {t:'rng',p:'winF.sill',l:'Parapet',min:0,max:1400,st:25},
+  {t:'rng',p:'winF.h',l:'Wysokość',min:400,max:2000,st:50}]],
+ ['Wywietrznik uchylny',0,[
+  {t:'tog',p:'vnt.on',l:'Włączony'},
+  {t:'seg',p:'vnt.wall',l:'Ściana',o:wallOpts},
+  {t:'rng',p:'vnt.pos',l:'Pozycja od lewej',min:100,max:6000,st:25,dyn:'vnt.wall'},
+  {t:'rng',p:'vnt.w',l:'Szerokość',min:400,max:1200,st:50},
+  {t:'rng',p:'vnt.sill',l:'Parapet',min:300,max:1800,st:25},
+  {t:'rng',p:'vnt.h',l:'Wysokość',min:400,max:900,st:50},
+  {t:'rng',p:'vnt.ang',l:'Kąt otwarcia',min:0,max:40,st:1,f:v=>v+'°'},
+  {t:'inf',l:'Zawias u góry — skrzydło wychyla się dołem na zewnątrz i pracuje jak daszek.'}]],
+ ['Świetliki',0,[
+  {t:'chk',p:'cler',l:'Ściany ze świetlikiem'},
+  {t:'rng',p:'cler.h',l:'Wysokość pasma',min:150,max:600,st:10},
+  {t:'rng',p:'cler.drop',l:'Poniżej krawędzi attyki',min:60,max:500,st:10},
+  {t:'rng',p:'cler.inset',l:'Odsunięcie od narożników',min:100,max:900,st:25},
+  {t:'rng',p:'cler.seg',l:'Maks. szerokość jednej szyby',min:400,max:2000,st:50},
+  {t:'inf',l:'Pasmo dłuższe niż to dzieli się na osobne okna, a między nie wchodzi pełnowymiarowy słup — w samym otworze nie ma żadnego elementu ramy.'}]],
+ ['Pole akcentowe',0,[
+  {t:'tog',p:'bat.on',l:'Pole akcentowe włączone'},
+  {t:'seg',p:'bat.mode',l:'Rodzaj',o:[['lamele','lamele'],['panel','panel licowany']]},
+  {t:'col',p:'bat.color',l:'Kolor pola'},
+  {t:'sel',l:'Ustawiam ścianę'},
+  {t:'tog',p:'bat.walls.$.on',l:'Lamele na tej ścianie'},
+  {t:'rng',p:'bat.walls.$.pos',l:'Początek pola od lewej',min:0,max:6000,st:25,dyn:'$'},
+  {t:'rng',p:'bat.walls.$.span',l:'Szerokość pola · 0 = do końca',min:0,max:6000,st:25,dyn:'$'},
+  {t:'rng',p:'bat.pitch',l:'Rozstaw osiowy',min:70,max:400,st:5},
+  {t:'rng',p:'bat.w',l:'Szerokość lameli',min:20,max:120,st:5},
+  {t:'rng',p:'bat.d',l:'Wysięg od ściany',min:20,max:120,st:5},
+  {t:'rng',p:'bat.y0',l:'Dół pola od podłogi',min:0,max:1600,st:25},
+  {t:'inf',l:'Lamele nabijane wystają przed lico i omijają okna. Panel licowany to ten sam profil w innym kolorze, w jednej płaszczyźnie ze ścianą — tak robi się pasy drewnopodobne.'}]],
+ ['Gzyms i światło',1,[
+  {t:'tog',p:'gz.on',l:'Gzyms attykowy'},
+  {t:'rng',p:'gz.h',l:'Wysokość gzymsu',min:80,max:400,st:10},
+  {t:'rng',p:'gz.out',l:'Wysięg przed lico',min:20,max:200,st:5},
+  {t:'chk',p:'gz',l:'Ściany z gzymsem'},
+  {t:'tog',p:'led.on',l:'Listwa LED w podbitce'},
+  {t:'col',p:'led.color',l:'Barwa światła'},
+  {t:'rng',p:'led.power',l:'Moc świecenia',min:10,max:100,st:5,f:v=>v+' %'},
+  {t:'rng',p:'DAY',l:'Światło dzienne',min:0,max:100,st:5,f:v=>v+' %'},
+  {t:'inf',l:'Zsuń światło dzienne do zera, żeby zobaczyć efekt nocny. Taśma świeci w dół po elewacji — oświetlenie pośrednie, źródło niewidoczne.'}]],
+ ['Kinkiety',0,[
+  {t:'lsel',l:'Edytowany kinkiet'},
+  {t:'tog',p:'lamps.#.on',l:'Kinkiet włączony'},
+  {t:'seg',p:'lamps.#.type',l:'Typ oprawy',o:[['updown','góra-dół'],['down','wąski'],['wash','wachlarz'],['lantern','latarnia'],['slit','szczelina']]},
+  {t:'seg',p:'lamps.#.wall',l:'Ściana',o:wallOpts},
+  {t:'rng',p:'lamps.#.pos',l:'Pozycja od lewej',min:100,max:6000,st:25,dyn:'lamps.#.wall'},
+  {t:'rng',p:'lamps.#.y',l:'Wysokość montażu',min:400,max:2400,st:25},
+  {t:'col',p:'lamps.#.color',l:'Barwa'},
+  {t:'rng',p:'lamps.#.power',l:'Moc',min:10,max:100,st:5,f:v=>v+' %'},
+  {t:'inf',l:'Góra-dół rzuca dwa wąskie kliny po ścianie, wąski to punktowy downlight, wachlarz myje ścianę szeroko, latarnia świeci dookoła, szczelina daje poziomy pas.'}]],
+ ['Wentylacja',0,[
+  {t:'tog',p:'vents.0.on',l:'Kratka nr 1'},
+  {t:'seg',p:'vents.0.wall',l:'Ściana',o:wallOpts},
+  {t:'rng',p:'vents.0.pos',l:'Pozycja',min:150,max:6000,st:25,dyn:'vents.0.wall'},
+  {t:'rng',p:'vents.0.y',l:'Wysokość',min:180,max:2400,st:20},
+  {t:'tog',p:'vents.1.on',l:'Kratka nr 2'},
+  {t:'seg',p:'vents.1.wall',l:'Ściana',o:wallOpts},
+  {t:'rng',p:'vents.1.pos',l:'Pozycja',min:150,max:6000,st:25,dyn:'vents.1.wall'},
+  {t:'rng',p:'vents.1.y',l:'Wysokość',min:180,max:2400,st:20},
+  {t:'inf',l:'Ustaw je po przekątnej — jedną nisko, drugą wysoko na przeciwnej ścianie.'}]],
+ ['Podgląd',0,[
+  {t:'spin',l:'Auto-obrót'},
+  {t:'inf',l:'Widoczność poszycia i drewna przełączasz ikonami w pasku nad podglądem.'}]]
+];
+const CT=document.getElementById('cfg'), REG=[];
+for(const [title,open,items] of CFG){
+  const d=document.createElement('details'); if(open)d.open=true;
+  d.innerHTML=`<summary><span><b>${String(CFG.indexOf(CFG.find(c=>c[0]===title))+1).padStart(2,'0')}</b>${title}</span></summary><div class="dbody"></div>`;
+  const bd=d.querySelector('.dbody');
+  for(const it of items){
+    const row=document.createElement('div'); row.className='row';
+    if(it.t==='rng'){
+      row.innerHTML=`<label>${it.l} <b></b></label><input type="range" min="${it.min}" max="${it.max}" step="${it.st}">`;
+      const inp=row.querySelector('input'), out=row.querySelector('b');
+      inp.oninput=()=>{let v=parseFloat(inp.value);
+        if(P.SNAP&&SNAPPED.has(it.p)) v=Math.max(Number(inp.min),Math.round(v/MODUL())*MODUL());
+        sp(P,it.p,v); out.textContent=it.f?it.f(v):Math.round(v); queue();};
+      REG.push({it,sync:()=>{const v=gp(P,it.p);inp.value=v;out.textContent=it.f?it.f(v):Math.round(v);}});
+    } else if(it.t==='seg'){
+      row.innerHTML=`<div class="rlab">${it.l}</div><div class="seg">`+
+        it.o.map(([v,t])=>`<button type="button" data-v="${v}">${t}</button>`).join('')+`</div>`;
+      row.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+        const raw=b.dataset.v; sp(P,it.p, /^-?\d+(\.\d+)?$/.test(raw)?parseFloat(raw):raw);
+        if(it.p==='bat.mode'){                       // sensowny kolor startowy dla trybu
+          if(raw==='panel'&&P.bat.color==='#EFEDE6') P.bat.color='#8C5A2B';
+          if(raw==='lamele'&&P.bat.color==='#8C5A2B') P.bat.color='#EFEDE6'; }
+        refresh();queue();});
+      REG.push({it,sync:()=>row.querySelectorAll('button').forEach(b=>
+        b.setAttribute('aria-pressed',String(b.dataset.v===String(gp(P,it.p)))))});
+    } else if(it.t==='tog'){
+      row.innerHTML=`<label class="tg"><input type="checkbox"><i></i>${it.l}</label>`;
+      const inp=row.querySelector('input');
+      inp.onchange=()=>{sp(P,it.p,inp.checked); if(it.p==='SNAP') snapAll(); refresh(); queue();};
+      REG.push({it,sync:()=>inp.checked=!!gp(P,it.p)});
+    } else if(it.t==='chk'){
+      row.innerHTML=`<div class="rlab">${it.l}</div><div class="chk">`+
+        SIDES.map(k=>`<label><input type="checkbox" data-k="${k}">${PL[k]}</label>`).join('')+`</div>`;
+      row.querySelectorAll('input').forEach(i=>i.onchange=()=>{P[it.p.split('.')[0]][i.dataset.k]=i.checked;queue();});
+      REG.push({it,sync:()=>row.querySelectorAll('input').forEach(i=>i.checked=!!gp(P,it.p)[i.dataset.k])});
+    } else if(it.t==='sel2'){
+      row.innerHTML=`<div class="rlab">${it.l} <b></b></div><select class="sl">`+
+        it.o.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')+`</select>`+
+        `<div class="hint" style="margin-top:5px"></div>`;
+      const sl=row.querySelector('select'), nb=row.querySelector('b'), hi=row.querySelector('.hint');
+      sl.onchange=()=>{sp(P,it.p,sl.value); if(P.SNAP)snapAll(); refresh(); queue();};
+      REG.push({it,sync:()=>{sl.value=gp(P,it.p);
+        const d=(PANELS[sl.value]||ROOFS[sl.value]||{});
+        nb.textContent=d.pitch?'moduł '+d.pitch:''; hi.textContent=d.o||'';}});
+    } else if(it.t==='lsel'){
+      row.innerHTML=`<div class="rlab">${it.l}</div><div class="seg">`+
+        P.lamps.map((_,i)=>`<button type="button" data-v="${i}">${i+1}</button>`).join('')+`</div>`;
+      row.querySelectorAll('button').forEach(b=>b.onclick=()=>{lampSel=+b.dataset.v;refresh();});
+      REG.push({it,sync:()=>row.querySelectorAll('button').forEach(b=>
+        b.setAttribute('aria-pressed',String(+b.dataset.v===lampSel)))});
+    } else if(it.t==='sel'){
+      row.innerHTML=`<div class="rlab">${it.l}</div><div class="seg">`+
+        SIDES.map(k=>`<button type="button" data-v="${k}">${PS[k]}</button>`).join('')+`</div>`;
+      row.querySelectorAll('button').forEach(b=>b.onclick=()=>{batSel=b.dataset.v;refresh();});
+      REG.push({it,sync:()=>row.querySelectorAll('button').forEach(b=>
+        b.setAttribute('aria-pressed',String(b.dataset.v===batSel)))});
+    } else if(it.t==='col'){
+      row.innerHTML=`<div class="rlab">${it.l}</div><input type="color">`;
+      const inp=row.querySelector('input');
+      inp.oninput=()=>{sp(P,it.p,inp.value);queue();};
+      REG.push({it,sync:()=>inp.value=gp(P,it.p)});
+    } else if(it.t==='vis'||it.t==='spin'){
+      row.innerHTML=`<label class="tg"><input type="checkbox"${it.t==='vis'?' checked':''}><i></i>${it.l}</label>`;
+      const inp=row.querySelector('input');
+      inp.onchange=()=>{ if(it.t==='spin'){spinOn=inp.checked;}
+        else if(it.k==='skin'){for(const g of ['skin','trim','bat'])GB[g]&&(GB[g].on=inp.checked);}
+        else GB[it.k]&&(GB[it.k].on=inp.checked); };
+    } else if(it.t==='inf'){ row.innerHTML=`<div class="hint">${it.l}</div>`; }
+    bd.appendChild(row);
+  }
+  CT.appendChild(d);
+}
+
+/* ==========================================================================
+   PASEK NARZĘDZI W OKNIE 3D — układ jak w Fusion: ikony u góry, panel
+   ustawień wysuwany pod spodem, opcje podglądu w samym viewporcie.
+   ========================================================================== */
+const IC={
+  bryla:'<path d="M3 7l6-3 6 3v7l-6 3-6-3z"/><path d="M3 7l6 3 6-3M9 10v7"/>',
+  dach:'<path d="M2 12l8-6 8 4"/><path d="M2 12v3h16v-5"/>',
+  drewutnia:'<path d="M3 5h9v10H3z"/><circle cx="6" cy="8" r="1.4"/><circle cx="9.5" cy="11" r="1.4"/><path d="M14 5v10"/>',
+  otwory:'<rect x="3" y="3" width="6" height="14"/><rect x="12" y="6" width="5" height="8"/>',
+  elewacja:'<path d="M3 3v14M7 3v14M11 3v14M15 3v14"/>',
+  swiatlo:'<path d="M10 3v2M4 7l1.4 1.4M16 7l-1.4 1.4"/><path d="M7 12a3 3 0 116 0c0 1.5-1 2-1 3H8c0-1-1-1.5-1-3z"/><path d="M8 17h4"/>',
+  went:'<path d="M3 5h14M3 9h14M3 13h14"/>',
+  dodaj:'<path d="M10 4v12M4 10h12"/><rect x="2" y="2" width="16" height="16" rx="2"/>',
+  kosz:'<path d="M4 6h12M8 6V4h4v2M6 6l1 11h6l1-11"/><path d="M9 9v6M11 9v6"/>',
+  projekty:'<rect x="2" y="4" width="7" height="6"/><rect x="11" y="4" width="7" height="6"/><rect x="2" y="12" width="7" height="4"/><rect x="11" y="12" width="7" height="4"/>',
+  edycja:'<path d="M10 2v16M2 10h16"/><path d="M7 5l3-3 3 3M7 15l3 3 3-3M5 7l-3 3 3 3M15 7l3 3-3 3"/>',
+  undo:'<path d="M4 9h8a4 4 0 010 8H8"/><path d="M7 6L4 9l3 3"/>',
+  redo:'<path d="M16 9H8a4 4 0 000 8h4"/><path d="M13 6l3 3-3 3"/>',
+  poszycie:'<path d="M3 4h14v12H3z"/><path d="M7 4v12M11 4v12"/>',
+  drewno:'<circle cx="7" cy="7" r="3"/><circle cx="13" cy="12" r="3"/>',
+  pdf:'<path d="M5 2h7l3 3v13H5z"/><path d="M12 2v3h3"/><path d="M8 11h4M8 14h4"/>',
+  html:'<path d="M5 2h7l3 3v13H5z"/><path d="M12 2v3h3"/><path d="M7 12l-1.5 1.5L7 15M13 12l1.5 1.5L13 15"/>'
+};
+const TOOLS=[
+  {g:'Bryła',    i:'bryla',      sec:['Bryła']},
+  {g:'Dach',     i:'dach',       sec:['Dach']},
+  {g:'Drewutnia',i:'drewutnia',  sec:['Drewutnia']},
+  {g:'Otwory',   i:'otwory',     sec:['Drzwi','Okno pionowe','Wywietrznik uchylny','Świetliki']},
+  {g:'Elewacja', i:'elewacja',   sec:['Pole akcentowe']},
+  {g:'Światło',  i:'swiatlo',    sec:['Gzyms i światło','Kinkiety']},
+  {g:'Wentylacja',i:'went',      sec:['Wentylacja']}
+];
+(function(){
+  const tb=document.getElementById('tbar'), cfg=document.getElementById('cfg');
+  let openGroup=null;
+  const mk=(id,ic,lab,title)=>{
+    const b=document.createElement('button');
+    b.type='button'; if(id)b.id=id; b.title=title||lab;
+    b.innerHTML='<svg viewBox="0 0 20 20">'+IC[ic]+'</svg><span>'+lab+'</span>';
+    tb.appendChild(b); return b;
+  };
+  const sep=()=>{const d=document.createElement('div');d.className='sep';tb.appendChild(d);};
+  const secEls=()=>[...cfg.querySelectorAll('details')];
+  for(const t of TOOLS){
+    const b=mk(null,t.i,t.g);
+    b.onclick=()=>{
+      const same=openGroup===t.g;
+      openGroup=same?null:t.g;
+      cfg.hidden=!openGroup;
+      [...tb.querySelectorAll('button')].forEach(x=>{
+        if(x.dataset.grp) x.setAttribute('aria-pressed',String(x.dataset.grp===openGroup));});
+      if(openGroup){
+        const els=secEls();
+        els.forEach(d=>{ const nm=d.querySelector('summary').textContent.replace(/^\d+\s*/,'').trim();
+          d.open=t.sec.some(x=>nm.startsWith(x)); });
+        const first=els.find(d=>d.open); if(first) cfg.scrollTop=first.offsetTop-4;
+      }
+    };
+    b.dataset.grp=t.g;
+  }
+  sep();
+  mk('bEdit','edycja','Edycja','Tryb edycji (E)');
+  mk('bUndo','undo','Cofnij','Cofnij (Ctrl+Z)').disabled=true;
+  mk('bRedo','redo','Ponów','Ponów (Ctrl+Shift+Z)').disabled=true;
+  const bd=mk('bDel','kosz','Usuń','Usuń zaznaczony element (Delete)');
+  bd.disabled=true; bd.onclick=()=>{ if(window.EDIT) EDIT.del(); };
+  sep();
+  const bs=mk('tSkinT','poszycie','Poszycie','Pokaż/ukryj blachę i obróbki');
+  bs.setAttribute('aria-pressed','true');
+  bs.onclick=()=>{const v=bs.getAttribute('aria-pressed')!=='true';
+    bs.setAttribute('aria-pressed',String(v));
+    for(const g of ['skin','trim','bat']) if(GB[g]) GB[g].on=v;};
+  const bw=mk('tWoodT','drewno','Drewno','Pokaż/ukryj drewno opałowe');
+  bw.setAttribute('aria-pressed','true');
+  bw.onclick=()=>{const v=bw.getAttribute('aria-pressed')!=='true';
+    bw.setAttribute('aria-pressed',String(v)); if(GB.wood) GB.wood.on=v;};
+  sep();
+  const bLib=mk('bLib','projekty','Projekty','Biblioteka projektów (P)');
+  bLib.onclick=()=>{ const l=document.getElementById('lib');
+    const show=l.hidden; l.hidden=!show;
+    document.getElementById('cfg').hidden=true;
+    bLib.setAttribute('aria-pressed',String(show));
+    [...tb.querySelectorAll('button')].forEach(x=>{if(x.dataset.grp)x.setAttribute('aria-pressed','false');});
+    openGroup=null;
+    if(show) LIBUI.render(); };
+  addEventListener('keydown',e=>{ if(e.key.toLowerCase()==='p'&&!e.ctrlKey&&!e.metaKey&&
+    e.target.tagName!=='INPUT'&&e.target.tagName!=='SELECT') bLib.click(); });
+  sep();
+  const bAdd=mk('bAdd','dodaj','Dodaj','Dodaj element (A)');
+  const menu=document.createElement('div'); menu.className='addmenu'; menu.hidden=true;
+  document.getElementById('vp').appendChild(menu);
+  const ITEMS=[['win','Okno'],['vent','Kratka wentylacyjna'],['lamp','Kinkiet'],['cler','Świetlik na tej ścianie']];
+  menu.innerHTML=ITEMS.map(([k,l])=>`<button type="button" data-add="${k}">${l}</button>`).join('');
+  bAdd.onclick=()=>{ menu.hidden=!menu.hidden;
+    const r=bAdd.getBoundingClientRect(), v=document.getElementById('vp').getBoundingClientRect();
+    menu.style.left=(r.left-v.left)+'px'; menu.style.top=(r.bottom-v.top+4)+'px';
+    bAdd.setAttribute('aria-pressed',String(!menu.hidden)); };
+  menu.onclick=e=>{ const k=e.target.getAttribute&&e.target.getAttribute('data-add');
+    if(!k) return; menu.hidden=true; bAdd.setAttribute('aria-pressed','false'); ADD(k); };
+  addEventListener('keydown',e=>{ if(e.key.toLowerCase()==='a'&&!e.ctrlKey&&!e.metaKey&&
+    e.target.tagName!=='INPUT'&&e.target.tagName!=='SELECT'){ bAdd.click(); } });
+  sep();
+  mk(null,'pdf','PDF','Rysunki .pdf').onclick=()=>document.getElementById('bPdf').click();
+  mk(null,'html','Dokument','Dokument .html').onclick=()=>document.getElementById('bHtml').click();
+})();
+/* każdy suwak zna swoją ścieżkę — potrzebne do dynamicznych zakresów */
+(function(){
+  const paths=CFG.flatMap(([,,items])=>items.filter(x=>x.t==='rng').map(x=>x.p));
+  [...document.querySelectorAll('#cfg input[type=range]')].forEach((el,k)=>el.__p=paths[k]);
+})();
+const RNG=[...document.querySelectorAll('#cfg input[type=range]')];
+function refresh(){
+  const G=derive();
+  for(const el of RNG){
+    const it=CFG.flatMap(([,,i])=>i).find(x=>x.t==='rng'&&x.p===el.__p);
+    if(it&&it.dyn){ const w=G.WL[it.dyn==='$'?batSel:gp(P,it.dyn)];
+      if(!w) continue;
+      if(w){ const r=(it.dyn==='$')?[0,w.len]:G.uRange(w);
+        el.min=Math.round(r[0]); el.max=Math.max(Math.round(r[0])+50,Math.round(r[1]-100)); } }
+  }
+  for(const r of REG) r.sync&&r.sync();
+}
+
+/* ==========================================================================
+   PĘTLA APLIKACJI · EKSPORT
+   ========================================================================== */
+let LAST=null, rafP=false, docT=null;
+const vpEl=document.getElementById('vp');
+function rebuild(){
+  LAST=build(); scene=LAST;
+  if(G3){ for(const k of GROUPS) G3.upload(k,LAST.S[k]); G3.center(LAST.center,LAST.box3); }
+}
+function renderDoc(){
+  if(!LAST)return;
+  const sy=window.scrollY, sc=CT?CT.scrollTop:0;
+  const doc=document.getElementById('doc');
+  doc.innerHTML=docHTML(LAST);
+  doc.querySelectorAll('h3').forEach(h=>{
+    const m=h.textContent.match(/^\s*(\d+)\s*·\s*([\s\S]*)$/);
+    if(m) h.innerHTML='<b class="hn">'+m[1].padStart(2,'0')+'</b><span>'+esc(m[2])+'</span>';
+  });
+  fillBand();
+  if(window.scrollY!==sy) window.scrollTo(0,sy);
+  if(CT&&CT.scrollTop!==sc) CT.scrollTop=sc;
+  const G=LAST.G;
+  document.getElementById('hTitle').textContent=
+    num((G.bx1-G.bx0)/1000,2)+' × '+num((G.bz1-G.bz0)/1000,2);
+}
+let autoT=null;
+function queue(){
+  if(typeof LIB!=='undefined'){ LIB.dirty=true;
+    clearTimeout(autoT); autoT=setTimeout(()=>{ try{STORE.auto({t:Date.now(),params:P});}catch(e){} },900); }
+  const sy=window.scrollY, sc=CT?CT.scrollTop:0;
+  const keep=()=>{ if(window.scrollY!==sy) window.scrollTo(0,sy);
+                   if(CT&&CT.scrollTop!==sc) CT.scrollTop=sc; };
+  if(!rafP){rafP=true;requestAnimationFrame(()=>{rafP=false;refresh();rebuild();keep();});}
+  clearTimeout(docT); docT=setTimeout(renderDoc,280);
+  keep(); setTimeout(keep,0);
+}
+function fillBand(){
+  if(!LAST)return;
+  const G=LAST.G, f=facts(LAST), C=costing(LAST);
+  const set=(id,v)=>{const e=document.getElementById(id); if(e)e.textContent=v;};
+  set('fArea',num(f.area)+' m²');
+  set('fClear',f.loClear+'–'+f.hiClear);
+  set('fSteel',Math.round(C.kg)+' kg');
+  set('fSheet',num(C.wallM2+C.roofM2)+' m²');
+  set('fWood',f.wood>0.05?num(f.wood)+' mp':'—');
+  set('fCost',zl(C.tot));
+  const dl=document.getElementById('dockLbl');
+  if(dl) dl.textContent=num((G.bx1-G.bx0)/1000,2)+' × '+num((G.bz1-G.bz0)/1000,2)+' m · '+zl(C.tot);
+}
+let toastEl=null;
+function toast(msg){
+  if(!toastEl){toastEl=document.createElement('div');
+    toastEl.style.cssText='position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:99;'+
+      'background:var(--ink);color:var(--ground);padding:10px 18px;font:12px ui-monospace,Menlo,monospace;'+
+      'border-radius:3px;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none;transition:opacity .25s';
+    document.body.appendChild(toastEl);}
+  toastEl.textContent=msg; toastEl.style.opacity='1';
+  clearTimeout(toastEl.__t); toastEl.__t=setTimeout(()=>toastEl.style.opacity='0',2600);
+}
+async function getDl(){
+  try{ return (window.claude&&claude.use)?await claude.use('downloads'):null; }catch(e){ return null; }
+}
+async function dl(name,data){
+  const d=await getDl();
+  if(!d){ toast('Zapis pliku niedostępny w tym widoku'); return false; }
+  try{ await d.save({filename:name,data}); toast('Zapisano: '+name); return true; }
+  catch(e){
+    if(e&&e.code==='declined'){ toast('Zapis anulowany'); return false; }
+    if(e&&e.code==='extension_not_enabled') return 'ext';
+    toast('Nie udało się zapisać ('+((e&&e.code)||'błąd')+')'); return false;
+  }
+}
+/* samodzielny dokument HTML — otwierasz w przeglądarce i drukujesz do PDF */
+function docStandalone(){
+  const css=document.querySelector('style').textContent;
+  const defs='<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+
+    '<pattern id="wd" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">'+
+    '<line x1="0" y1="0" x2="0" y2="9" stroke="var(--line-2)" stroke-width="2.4"/></pattern></defs></svg>';
+  return '<!doctype html><html lang="pl"><head><meta charset="utf-8">'+
+    '<meta name="viewport" content="width=device-width,initial-scale=1">'+
+    '<title>Projekt wykonawczy — blaszak '+stamp().replace('blaszak-','')+'</title>'+
+    '<style>'+css+'</style></head><body><div class="wrap">'+defs+
+    '<div class="doc">'+docHTML(LAST)+'</div>'+
+    '<footer>Wygenerowane z konfiguratora. Ceny orientacyjne — zweryfikuj u dostawcy.</footer>'+
+    '</div></body></html>';
+}
+function stamp(){const G=LAST.G;
+  return 'blaszak-'+Math.round(G.bx1-G.bx0)+'x'+Math.round(G.bz1-G.bz0);}
+document.getElementById('bMd').onclick=()=>{renderDoc();dl(stamp()+'-projekt.md',docMD(LAST));};
+document.getElementById('bJson').onclick=()=>dl(stamp()+'-parametry.json',JSON.stringify(P,null,2));
+document.getElementById('bHtml').onclick=async()=>{
+  renderDoc();
+  const r=await dl(stamp()+'-projekt.html',docStandalone());
+  if(r==='ext'){ const ok=await dl(stamp()+'-projekt.md',docMD(LAST));
+    if(ok) toast('HTML niedostępny w tym widoku — zapisano .md'); }
+  else if(r===true) toast('Otwórz plik w przeglądarce i Ctrl+P → zapisz jako PDF');
+};
+document.getElementById('bPdf').onclick=async()=>{
+  const pdf=toPDF(allSheets(LAST.G),{title:'Blaszak — rysunki wykonawcze'});
+  const r=await dl(stamp()+'-rysunki.pdf',pdf.buffer);
+  if(r==='ext'){
+    const svgs=allSheets(LAST.G).map((d,i)=>'<!-- '+(d.meta.title||i)+' -->\n'+toSVG(d)).join('\n');
+    const ok=await dl(stamp()+'-rysunki.svg',svgs);
+    if(!ok) toast('PDF ani SVG niedostępne — użyj „Dokument .html"');
+  } else if(r===true) toast('5 arkuszy A4: rzut + cztery panele ścienne');
+};
+/* ==========================================================================
+   BIBLIOTEKA PROJEKTÓW
+   Zapis w localStorage; jeśli sandbox go blokuje — biblioteka żyje w pamięci
+   sesji, a program mówi o tym wprost, żeby nie stracić pracy po odświeżeniu.
+   ========================================================================== */
+const LIBV=1, LIBKEY='blaszak.lib.v1', AUTOKEY='blaszak.auto.v1';
+const STORE=(function(){
+  let ok=true, mem={v:LIBV,items:[]}, memAuto=null;
+  try{ localStorage.setItem('__probe','1'); localStorage.removeItem('__probe'); }
+  catch(e){ ok=false; }
+  return {
+    get ok(){return ok;},
+    read(){ if(!ok) return mem;
+      try{ const d=JSON.parse(localStorage.getItem(LIBKEY)); return (d&&d.items)?d:{v:LIBV,items:[]}; }
+      catch(e){ return {v:LIBV,items:[]}; } },
+    write(d){ if(!ok){mem=d;return true;}
+      try{ localStorage.setItem(LIBKEY,JSON.stringify(d)); return true; }
+      catch(e){ return false; } },
+    auto(o){ if(!ok){memAuto=o;return;} try{ localStorage.setItem(AUTOKEY,JSON.stringify(o)); }catch(e){} },
+    autoGet(){ if(!ok) return memAuto;
+      try{ return JSON.parse(localStorage.getItem(AUTOKEY)); }catch(e){ return null; } }
+  };
+})();
+function mergeDef(o){
+  const d=structuredClone(DEF);
+  (function m(a,b){ for(const k in b){ const v=b[k];
+    if(v&&typeof v==='object'&&!Array.isArray(v)&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k])) m(a[k],v);
+    else a[k]=v; } })(d,o||{});
+  return d;
+}
+const LIB=(function(){
+  let dirty=false, curId=null;
+  const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const fmtDate=t=>{const d=new Date(t);
+    return d.toLocaleDateString('pl-PL')+' '+d.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});};
+  function all(){ return STORE.read().items; }
+  function put(items){ const w=STORE.write({v:LIBV,items});
+    if(!w) toast('Pamięć przeglądarki pełna — usuń stare projekty albo wyeksportuj do pliku');
+    return w; }
+  async function save(name,id){
+    const thumb=(G3&&G3.grab)?await G3.grab('iso'):'';
+    const items=all(), now=Date.now();
+    let it=id?items.find(x=>x.id===id):null;
+    if(it){ it.name=name||it.name; it.modified=now; it.thumb=thumb;
+            it.params=JSON.parse(JSON.stringify(P)); }
+    else { it={id:uid(),name:name||('Projekt '+(items.length+1)),created:now,modified:now,
+               thumb,params:JSON.parse(JSON.stringify(P))}; items.unshift(it); }
+    put(items); curId=it.id; dirty=false; return it;
+  }
+  function load(id){
+    const it=all().find(x=>x.id===id); if(!it) return null;
+    P=mergeDef(it.params); curId=id; dirty=false;
+snapAll(); refresh(); rebuild(); renderDoc();
+    if(G3&&G3.home) G3.home();
+    return it;
+  }
+  function del(id){ put(all().filter(x=>x.id!==id)); if(curId===id) curId=null; }
+  function dup(id){ const it=all().find(x=>x.id===id); if(!it) return;
+    const items=all(), now=Date.now();
+    items.unshift({id:uid(),name:it.name+' — kopia',created:now,modified:now,
+      thumb:it.thumb,params:JSON.parse(JSON.stringify(it.params))});
+    put(items); }
+  function rename(id,name){ const items=all(), it=items.find(x=>x.id===id);
+    if(it){ it.name=name; it.modified=Date.now(); put(items); } }
+  const fileOne=it=>JSON.stringify({app:'blaszak',v:LIBV,kind:'project',
+    exported:new Date().toISOString(),project:it},null,1);
+  const fileAll=()=>JSON.stringify({app:'blaszak',v:LIBV,kind:'library',
+    exported:new Date().toISOString(),projects:all()},null,1);
+  function importText(txt){
+    let d; try{ d=JSON.parse(txt); }catch(e){ return {err:'To nie jest poprawny plik JSON'}; }
+    let inc=[];
+    if(d&&d.kind==='library'&&Array.isArray(d.projects)) inc=d.projects;
+    else if(d&&d.kind==='project'&&d.project) inc=[d.project];
+    else if(d&&d.W&&d.D) inc=[{name:'Import parametrów',created:Date.now(),modified:Date.now(),
+      thumb:'',params:d}];
+    else return {err:'Nieznany format — oczekuję pliku projektu, biblioteki albo parametrów'};
+    const items=all(); let add=0;
+    for(const q of inc){ if(!q||!q.params) continue;
+      items.unshift({id:uid(),name:String(q.name||'Import'),created:q.created||Date.now(),
+        modified:Date.now(),thumb:q.thumb||'',params:mergeDef(q.params)}); add++; }
+    put(items); return {add};
+  }
+  return {all,save,load,del,dup,rename,fileOne,fileAll,importText,fmtDate,
+    get curId(){return curId;}, set curId(v){curId=v;},
+    get dirty(){return dirty;}, set dirty(v){dirty=v;}};
+})();
+
+/* dodanie nowego elementu na ścianie zwróconej do kamery */
+function ADD(kind){
+  if(!LAST) return;
+  const G=LAST.G, vd=G3.viewDir?G3.viewDir():[0,0,-1];
+  let best=null,bd=-9;
+  for(const k of SIDES){ const w=G.WL[k]; if(w.open) continue;
+    const d=-(w.N[0]*vd[0]+w.N[2]*vd[2]); if(d>bd){bd=d;best=k;} }
+  if(!best) best='front';
+  const w=G.WL[best], [ra,rb]=G.uRange(w);
+  if(kind==='cler'){ P.cler[best]=true; refresh(); rebuild(); renderDoc();
+    toast('Świetlik na ścianie '+PL[best]); return; }
+  /* największa wolna szczelina na ścianie */
+  const occ=(G.holes[best]||[]).filter(h=>h.kind!=='cler').map(h=>[h.pos,h.pos+h.w])
+    .concat((G.vents||[]).filter(v=>v.wall===best).map(v=>[v.pos-100,v.pos+v.w+100]))
+    .sort((a,b)=>a[0]-b[0]);
+  let u=ra+200, gap=0, cursor=ra;
+  for(const [a,b] of occ.concat([[rb,rb]])){
+    if(a-cursor>gap){gap=a-cursor; u=cursor+(a-cursor)/2;}
+    cursor=Math.max(cursor,b);
+  }
+  if(gap<400) u=(ra+rb)/2;
+  const el={win:{t:'win',wall:best,pos:Math.round(u-275),w:550,sill:900,h:900},
+            vent:{t:'vent',wall:best,pos:Math.round(u-100),y:400},
+            lamp:{t:'lamp',wall:best,pos:Math.round(u),y:1950,type:'updown',
+                  color:'#FFD3A0',power:80}}[kind];
+  if(!el) return;
+  P.extra.push(el);
+  refresh(); rebuild(); renderDoc();
+  toast({win:'Dodano okno',vent:'Dodano kratkę',lamp:'Dodano kinkiet'}[kind]+
+    ' — ściana '+PL[best]+'. Przeciągnij w trybie edycji.');
+  if(window.EDIT&&!EDIT.on) document.getElementById('bEdit').click();
+}
+
+/* ==========================================================================
+   TRYB EDYCJI — klikasz element w widoku 3D i przeciągasz go albo jego uchwyty.
+   Model jest parametryczny, więc przeciągnięcie zmienia parametr (np. door.pos),
+   a nie samą siatkę — rama, lista cięcia i rysunki przeliczają się razem.
+   ========================================================================== */
+const EDIT=(function(){
+  const vpE=document.getElementById('vp'), ovl=document.getElementById('ovl');
+  const cvE=document.getElementById('cv'), info=document.getElementById('selinfo');
+  const bE=document.getElementById('bEdit'), bU=document.getElementById('bUndo'), bR=document.getElementById('bRedo');
+  let on=false, sel=null, drag=null;
+  const UNDO=[], REDO=[];
+  const snap=v=>P.SNAP?Math.round(v/MODUL())*MODUL():Math.round(v/5)*5;
+  function push(){ UNDO.push(JSON.stringify(P)); if(UNDO.length>50)UNDO.shift(); REDO.length=0; btns(); }
+  function btns(){ bU.disabled=!UNDO.length; bR.disabled=!REDO.length; }
+  function undo(){ if(!UNDO.length)return; REDO.push(JSON.stringify(P));
+    P=JSON.parse(UNDO.pop()); refresh(); rebuild(); renderDoc(); btns(); sync(); }
+  function redo(){ if(!REDO.length)return; UNDO.push(JSON.stringify(P));
+    P=JSON.parse(REDO.pop()); refresh(); rebuild(); renderDoc(); btns(); sync(); }
+  const pt=(pk,u,y)=>[pk.o[0]+pk.U[0]*u+pk.N[0]*14, y, pk.o[2]+pk.U[2]*u+pk.N[2]*14];
+  /* trafienie promieniem w prostokąt na ścianie */
+  function hit(ev){
+    if(!LAST||!G3||!G3.ray) return null;
+    const r=cvE.getBoundingClientRect();
+    const nx=((ev.clientX-r.left)/r.width)*2-1, ny=1-((ev.clientY-r.top)/r.height)*2;
+    const ray=G3.ray(nx,ny); let best=null,bp=-1,bt=1e9;
+    for(const pk of (LAST.G.picks||[])){
+      const dn=ray.d[0]*pk.N[0]+ray.d[2]*pk.N[2];
+      if(dn>-1e-4) continue;
+      const px=pk.o[0], pz=pk.o[2];
+      const t=((px-ray.o[0])*pk.N[0]+(pz-ray.o[2])*pk.N[2])/dn;
+      if(t<=0) continue;
+      const q=[ray.o[0]+ray.d[0]*t, ray.o[1]+ray.d[1]*t, ray.o[2]+ray.d[2]*t];
+      const u=(q[0]-px)*pk.U[0]+(q[2]-pz)*pk.U[2];
+      if(u<pk.u0-25||u>pk.u1+25||q[1]<pk.y0-25||q[1]>pk.y1+25) continue;
+      const pr=pk.prio===undefined?2:pk.prio;
+      if(pr>bp||(pr===bp&&t<bt)){best=pk;bp=pr;bt=t;}
+    }
+    return best;
+  }
+  function planeUV(ev,pk){
+    const r=cvE.getBoundingClientRect();
+    const nx=((ev.clientX-r.left)/r.width)*2-1, ny=1-((ev.clientY-r.top)/r.height)*2;
+    const ray=G3.ray(nx,ny);
+    const dn=ray.d[0]*pk.N[0]+ray.d[2]*pk.N[2]; if(Math.abs(dn)<1e-5) return null;
+    const t=((pk.o[0]-ray.o[0])*pk.N[0]+(pk.o[2]-ray.o[2])*pk.N[2])/dn;
+    const q=[ray.o[0]+ray.d[0]*t, ray.o[1]+ray.d[1]*t, ray.o[2]+ray.d[2]*t];
+    return {u:(q[0]-pk.o[0])*pk.U[0]+(q[2]-pk.o[2])*pk.U[2], y:q[1]};
+  }
+  function cur(){ return sel?(LAST.G.picks||[]).find(p=>p.id===sel):null; }
+  function doDelete(){
+    const pk=cur(); if(!pk) return;
+    if(!pk.del){ toast('Tego elementu nie da się usunąć — to część bryły'); return; }
+    push(); pk.del(); sel=null;
+    refresh(); rebuild(); renderDoc(); sync(); syncDelBtn();
+    toast('Usunięto: '+pk.label);
+  }
+  function syncDelBtn(){ const b=document.getElementById('bDel');
+    if(b) b.disabled=!(on&&cur()&&cur().del); }
+  function sync(){
+    ovl.innerHTML=''; info.hidden=true;
+    if(!on||!LAST) return;
+    const pk=cur(); if(!pk) return;
+    const C=[[pk.u0,pk.y0],[pk.u1,pk.y0],[pk.u1,pk.y1],[pk.u0,pk.y1]]
+      .map(([u,y])=>G3.project(pt(pk,u,y)));
+    if(C.some(c=>!c)) return;
+    const poly=C.map(c=>c[0].toFixed(1)+','+c[1].toFixed(1)).join(' ');
+    ovl.insertAdjacentHTML('beforeend',
+      `<polygon class="sel" points="${poly}" style="fill:color-mix(in srgb,var(--accent) 14%,transparent);stroke:var(--accent);stroke-width:1.6"/>`);
+    const H=[];
+    if(pk.map.pos) H.push(['move',(pk.u0+pk.u1)/2,(pk.y0+pk.y1)/2]);
+    if(pk.map.w||pk.size){ H.push(['w0',pk.u0,(pk.y0+pk.y1)/2]); H.push(['w1',pk.u1,(pk.y0+pk.y1)/2]); }
+    if(pk.map.h){ H.push(['h1',(pk.u0+pk.u1)/2,pk.y1]); }
+    for(const [id,u,y] of H){ const s2=G3.project(pt(pk,u,y)); if(!s2) continue;
+      ovl.insertAdjacentHTML('beforeend',
+        `<rect class="hnd" data-h="${id}" x="${(s2[0]-5).toFixed(1)}" y="${(s2[1]-5).toFixed(1)}" width="10" height="10" rx="1"/>`); }
+    const dim=[];
+    if(pk.map.pos) dim.push('poz. <b>'+Math.round(gp(P,pk.map.pos))+'</b>');
+    if(pk.map.w)   dim.push('szer. <b>'+Math.round(gp(P,pk.map.w))+'</b>');
+    if(pk.map.h)   dim.push('wys. <b>'+Math.round(gp(P,pk.map.h))+'</b>');
+    if(pk.map.y)   dim.push('nad podłogą <b>'+Math.round(gp(P,pk.map.y))+'</b>');
+    if(pk.size) dim.push('gabaryt <b>'+P.W+' × '+P.D+'</b>');
+    let x='<b>'+esc(pk.label)+'</b><br>'+(PL[pk.wall]?'ściana '+PL[pk.wall]:'')+
+          (dim.length?'<br>'+dim.join(' · '):'');
+    if(!GB.skin.on) x+='<br><span style="color:var(--accent)">szkielet: '+
+      (LAST.G.postsOf(LAST.G.WL[pk.wall]||LAST.G.DIV||{}).length||0)+' słupów co '+P.POST+' mm</span>';
+    if(pk.hint) x+='<br><span style="opacity:.7">'+esc(pk.hint)+'</span>';
+    info.innerHTML=x; info.hidden=false;
+    if(pk.del){
+      const b=document.createElement('button');
+      b.className='delbtn'; b.type='button'; b.textContent='✕ Usuń element';
+      b.title='Usuń (Delete)';
+      b.onclick=ev=>{ev.stopPropagation();doDelete();};
+      info.appendChild(b);
+    }
+    syncDelBtn();
+  }
+  ovl.addEventListener('pointerdown',ev=>{
+    const h=ev.target.getAttribute&&ev.target.getAttribute('data-h');
+    if(!h) return;
+    ev.stopPropagation(); ev.preventDefault();
+    const pk=cur(); if(!pk) return;
+    const st=planeUV(ev,pk); if(!st) return;
+    push();
+    drag={h,pk,st,base:{pos:pk.map.pos?gp(P,pk.map.pos):0, w:pk.map.w?gp(P,pk.map.w):0,
+                        hh:pk.map.h?(pk.map.h==='H_ATT'?P.H_ATT:gp(P,pk.map.h)):0,
+                        y:pk.map.y?gp(P,pk.map.y):0, bw:P.W, bd:P.D}};
+    ovl.setPointerCapture(ev.pointerId);
+  });
+  function move(ev){
+    if(!drag) return;
+    const {h,pk,st,base}=drag, q=planeUV(ev,pk); if(!q) return;
+    const du=q.u-st.u, dy=q.y-st.y;
+    if(h==='move'){
+      if(pk.map.pos) sp(P,pk.map.pos,snap(base.pos+du));
+      if(pk.map.y)   sp(P,pk.map.y,Math.max(0,snap(base.y+dy)));
+    } else if((h==='w1'||h==='w0')&&pk.size){
+      const sgn=(h==='w1')?1:-1;
+      const key=pk.size, cur0=(key==='W')?base.bw:base.bd;
+      const nv=Math.max(MODUL()*6,snap(cur0+sgn*du*2));
+      P[key]=nv;
+    } else if(h==='w1'){ if(pk.map.w) sp(P,pk.map.w,Math.max(MODUL(),snap(base.w+du)));
+    } else if(h==='w0'){ if(pk.map.w&&pk.map.pos){
+        const nw=Math.max(MODUL(),snap(base.w-du));
+        sp(P,pk.map.w,nw); sp(P,pk.map.pos,snap(base.pos+base.w-nw)); }
+    } else if(h==='h1'){
+      if(pk.map.h==='H_ATT') P.H_ATT=Math.max(1600,Math.round((base.hh+dy)/25)*25);
+      else if(pk.map.h) sp(P,pk.map.h,Math.max(120,Math.round((base.hh+dy)/25)*25)); }
+    refresh(); rebuild(); sync();
+  }
+  ovl.addEventListener('pointermove',move);
+  ovl.addEventListener('pointerup',()=>{ if(drag){drag=null; renderDoc();} });
+  ovl.addEventListener('pointercancel',()=>{drag=null;});
+  function setOn(v){ on=v; vpE.classList.toggle('edit',on); bE.setAttribute('aria-pressed',String(on));
+    document.getElementById('hud').textContent=on
+      ? 'kliknij element · przeciągnij uchwyt · strzałki = krok · Esc = odznacz · F = wyśrodkuj'
+      : 'przeciągnij · kółko = zoom · prawy przycisk = przesuń';
+    if(!on) sel=null; sync(); }
+  bE.onclick=()=>setOn(!on); bU.onclick=undo; bR.onclick=redo;
+  addEventListener('keydown',e=>{
+    if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return;
+    const k=e.key.toLowerCase();
+    if(k==='e'){setOn(!on);e.preventDefault();return;}
+    if((e.ctrlKey||e.metaKey)&&k==='z'){e.shiftKey?redo():undo();e.preventDefault();return;}
+    if(!on) return;
+    if(e.key==='Escape'){sel=null;sync();return;}
+    const pk=cur(); if(!pk) return;
+    if(e.key==='Delete'||e.key==='Backspace'){ doDelete(); e.preventDefault(); return; }
+    if(k==='f'){ const c=pt(pk,(pk.u0+pk.u1)/2,(pk.y0+pk.y1)/2); G3.focus([c[0],c[1],c[2]],4200); return; }
+    if(k==='t'&&pk.cycle){ const T=['updown','down','wash','lantern','slit'];
+      push(); const cu=gp(P,pk.cycle); sp(P,pk.cycle,T[(T.indexOf(cu)+1)%T.length]);
+      refresh(); rebuild(); renderDoc(); sync(); toast('Typ oprawy: '+gp(P,pk.cycle)); return; }
+    const step=e.shiftKey?(P.SNAP?MODUL():100):(P.SNAP?MODUL():25);
+    let d=0,v=0;
+    if(e.key==='ArrowLeft')d=-step; else if(e.key==='ArrowRight')d=step;
+    else if(e.key==='ArrowUp')v=step; else if(e.key==='ArrowDown')v=-step; else return;
+    e.preventDefault(); push();
+    if(d&&pk.map.pos) sp(P,pk.map.pos,gp(P,pk.map.pos)+d);
+    if(v&&pk.map.y)   sp(P,pk.map.y,Math.max(0,gp(P,pk.map.y)+v));
+    refresh(); rebuild(); renderDoc(); sync();
+  });
+  return {
+    del:doDelete, syncDel:syncDelBtn,
+    get on(){return on;},
+    down(ev){ if(!on) return false;
+      const h=hit(ev); sel=h?h.id:null; sync();
+      return !!h;               // trafienie blokuje orbitowanie, pustka nadal obraca
+    },
+    tick(){ if(on&&sel) sync(); },
+    refreshBtns:btns
+  };
+})();
+window.EDIT=EDIT;
+setInterval(()=>EDIT.tick(),120);
+
+/* ==========================================================================
+   PANEL BIBLIOTEKI
+   ========================================================================== */
+const LIBUI=(function(){
+  const el=document.getElementById('lib'), fimp=document.getElementById('fImp');
+  let q='';
+  const esc2=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  function stampName(it){
+    return (it&&it.name?it.name:'projekt').toLowerCase()
+      .replace(/[^a-z0-9ąćęłńóśźż]+/gi,'-').replace(/^-|-$/g,'').slice(0,40)||'projekt';
+  }
+  function render(){
+    const items=LIB.all().filter(x=>!q||x.name.toLowerCase().includes(q.toLowerCase()));
+    let h='';
+    if(!STORE.ok) h+='<div class="libwarn"><b>Pamięć przeglądarki niedostępna w tym widoku.</b> '+
+      'Biblioteka działa, ale zniknie po odświeżeniu strony. Eksportuj projekty do pliku, żeby ich nie stracić.</div>';
+    h+='<div class="libtop">'+
+      '<input type="text" id="libName" placeholder="nazwa projektu" value="'+
+        esc2((LIB.all().find(x=>x.id===LIB.curId)||{}).name||'')+'">'+
+      '<button class="lb pri" data-a="save">Zapisz</button>'+
+      '<button class="lb" data-a="saveas">Zapisz jako nowy</button>'+
+      '<button class="lb" data-a="imp">Importuj</button>'+
+      '<button class="lb" data-a="expall">Eksportuj wszystkie</button>'+
+      '<input type="text" id="libQ" placeholder="szukaj…" style="max-width:140px" value="'+esc2(q)+'">'+
+      '</div>';
+    if(!items.length) h+='<div class="libempty">'+(q?'Nic nie pasuje do „'+esc2(q)+'"':
+      'Brak zapisanych projektów. Ustaw model i kliknij Zapisz — miniatura zrobi się sama.')+'</div>';
+    else{
+      h+='<div class="grid">';
+      for(const it of items){
+        h+='<div class="card'+(it.id===LIB.curId?' cur':'')+'" data-id="'+it.id+'">'+
+          (it.thumb?'<img src="'+it.thumb+'" alt="'+esc2(it.name)+'" data-a="open">'
+                   :'<div class="ph" data-a="open">bez miniatury</div>')+
+          '<input class="nm" value="'+esc2(it.name)+'" data-a="rename">'+
+          '<div class="dt">'+LIB.fmtDate(it.modified)+
+            (it.params&&it.params.W?' · '+it.params.W+'×'+it.params.D:'')+'</div>'+
+          '<div class="act">'+
+            '<button data-a="open">Otwórz</button>'+
+            '<button data-a="dup">Duplikuj</button>'+
+            '<button data-a="exp">Eksport</button>'+
+            '<button class="dg" data-a="del">Usuń</button>'+
+          '</div></div>';
+      }
+      h+='</div>';
+    }
+    el.innerHTML=h;
+  }
+  el.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-a]'); if(!b) return;
+    const a=b.getAttribute('data-a');
+    const card=e.target.closest('.card'), id=card?card.dataset.id:null;
+    const nameEl=document.getElementById('libName');
+    if(a==='save'||a==='saveas'){
+      const nm=(nameEl&&nameEl.value.trim())||'';
+      const it=await LIB.save(nm, a==='save'?LIB.curId:null);
+      toast('Zapisano: '+it.name); render(); return;
+    }
+    if(a==='imp'){ fimp.click(); return; }
+    if(a==='expall'){ const items=LIB.all();
+      if(!items.length){ toast('Biblioteka jest pusta'); return; }
+      dl('blaszak-biblioteka-'+items.length+'.json', LIB.fileAll()); return; }
+    if(!id) return;
+    const it=LIB.all().find(x=>x.id===id);
+    if(a==='open'){
+      if(LIB.dirty && !confirmDirty()) return;
+      const r=LIB.load(id); if(r){ toast('Wczytano: '+r.name); el.hidden=true;
+        document.getElementById('bLib').setAttribute('aria-pressed','false'); } return; }
+    if(a==='dup'){ LIB.dup(id); render(); toast('Zduplikowano'); return; }
+    if(a==='exp'){ dl(stampName(it)+'.blaszak.json', LIB.fileOne(it)); return; }
+    if(a==='del'){ LIB.del(id); render(); toast('Usunięto z biblioteki'); return; }
+  });
+  el.addEventListener('change',e=>{
+    if(e.target.id==='libQ'){ q=e.target.value; render(); return; }
+    if(e.target.classList.contains('nm')){
+      const card=e.target.closest('.card');
+      if(card){ LIB.rename(card.dataset.id, e.target.value.trim()||'Bez nazwy'); render(); }
+    }
+  });
+  el.addEventListener('input',e=>{ if(e.target.id==='libQ'){ q=e.target.value;
+    const v=q; render(); const f=document.getElementById('libQ'); if(f){f.value=v;f.focus();} }});
+  function confirmDirty(){
+    return confirm('Masz niezapisane zmiany. Wczytać inny projekt i je porzucić?');
+  }
+  function readFile(f){
+    const rd=new FileReader();
+    rd.onload=()=>{ const r=LIB.importText(String(rd.result));
+      if(r.err) toast('Import nieudany: '+r.err);
+      else { toast('Zaimportowano projektów: '+r.add); el.hidden=false;
+        document.getElementById('bLib').setAttribute('aria-pressed','true'); render(); } };
+    rd.readAsText(f);
+  }
+  fimp.addEventListener('change',()=>{ if(fimp.files&&fimp.files[0]) readFile(fimp.files[0]);
+    fimp.value=''; });
+  const vp2=document.getElementById('vp');
+  vp2.addEventListener('dragover',e=>{e.preventDefault();vp2.classList.add('vp-drop');});
+  vp2.addEventListener('dragleave',()=>vp2.classList.remove('vp-drop'));
+  vp2.addEventListener('drop',e=>{e.preventDefault();vp2.classList.remove('vp-drop');
+    const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+    if(f) readFile(f);});
+  return {render};
+})();
+
+/* pasek eksportu pojawia się, gdy dokument wchodzi w kadr */
+{const dock=document.getElementById('dock'), stage=document.querySelector('.stage');
+ if(dock&&stage&&'IntersectionObserver' in window){
+   new IntersectionObserver(es=>{dock.hidden=es[0].isIntersecting;},{threshold:0})
+     .observe(stage);
+   document.getElementById('dTop').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+   document.getElementById('dPdf').onclick=()=>document.getElementById('bPdf').click();
+   document.getElementById('dHtml').onclick=()=>document.getElementById('bHtml').click();
+ }}
+const bBig=document.getElementById('bBig');
+if(bBig) bBig.onclick=()=>{ vpEl.classList.toggle('big');
+  bBig.textContent=vpEl.classList.contains('big')?'⤡':'⤢'; };
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&vpEl.classList.contains('big')){
+  vpEl.classList.remove('big'); if(bBig) bBig.textContent='⤢'; }});
+document.getElementById('bReset').onclick=()=>{P=structuredClone(DEF);refresh();rebuild();renderDoc();
+  if(G3)G3.home();toast('Przywrócono ustawienia wyjściowe');};
+
+{ const a=STORE.autoGet();
+  if(a&&a.params&&a.t){ P=mergeDef(a.params);
+    setTimeout(()=>toast('Przywrócono ostatni stan z '+LIB.fmtDate(a.t)+' — Reset wraca do domyślnych'),900); } }
+snapAll(); refresh(); rebuild(); renderDoc();
+</script>
