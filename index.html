@@ -2352,7 +2352,7 @@ for(const [title,open,items] of CFG){
   for(const it of items){
     const row=document.createElement('div'); row.className='row';
     if(it.t==='rng'){
-      row.innerHTML=`<label>${it.l} <b></b></label><input type="range" min="${it.min}" max="${it.max}" step="${it.st}">`;
+      row.innerHTML=`<label>${it.l} <b></b></label><input type="range" aria-label="${it.l}" min="${it.min}" max="${it.max}" step="${it.st}">`;
       const inp=row.querySelector('input'), out=row.querySelector('b');
       inp.oninput=()=>{let v=parseFloat(inp.value);
         if(P.SNAP&&SNAPPED.has(it.p)) v=Math.max(Number(inp.min),Math.round(v/MODUL())*MODUL());
@@ -2534,7 +2534,7 @@ function refresh(){
     const it=CFG.flatMap(([,,i])=>i).find(x=>x.t==='rng'&&x.p===el.__p);
     if(it&&it.dyn){ const w=G.WL[it.dyn==='$'?batSel:gp(P,it.dyn)];
       if(!w) continue;
-      if(w){ const r=(it.dyn==='$')?[0,w.len]:G.uRange(w);
+      { const r=(it.dyn==='$')?[0,w.len]:G.uRange(w);
         el.min=Math.round(r[0]); el.max=Math.max(Math.round(r[0])+50,Math.round(r[1]-100)); } }
   }
   for(const r of REG) r.sync&&r.sync();
@@ -2599,18 +2599,12 @@ function toast(msg){
   toastEl.textContent=msg; toastEl.style.opacity='1';
   clearTimeout(toastEl.__t); toastEl.__t=setTimeout(()=>toastEl.style.opacity='0',2600);
 }
-async function getDl(){
-  try{ return (window.claude&&claude.use)?await claude.use('downloads'):null; }catch(e){ return null; }
-}
-async function dl(name,data){
-  const d=await getDl();
-  if(!d){ toast('Zapis pliku niedostępny w tym widoku'); return false; }
-  try{ await d.save({filename:name,data}); toast('Zapisano: '+name); return true; }
-  catch(e){
-    if(e&&e.code==='declined'){ toast('Zapis anulowany'); return false; }
-    if(e&&e.code==='extension_not_enabled') return 'ext';
-    toast('Nie udało się zapisać ('+((e&&e.code)||'błąd')+')'); return false;
-  }
+function dl(name,data){
+  const types={pdf:'application/pdf',json:'application/json',html:'text/html',md:'text/markdown',svg:'image/svg+xml'};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([data],{type:(types[name.split('.').pop()]||'text/plain')+';charset=utf-8'}));
+  a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast('Zapisano: '+name); return true;
 }
 /* samodzielny dokument HTML — otwierasz w przeglądarce i drukujesz do PDF */
 function docStandalone(){
@@ -2630,21 +2624,15 @@ function stamp(){const G=LAST.G;
   return 'blaszak-'+Math.round(G.bx1-G.bx0)+'x'+Math.round(G.bz1-G.bz0);}
 document.getElementById('bMd').onclick=()=>{renderDoc();dl(stamp()+'-projekt.md',docMD(LAST));};
 document.getElementById('bJson').onclick=()=>dl(stamp()+'-parametry.json',JSON.stringify(P,null,2));
-document.getElementById('bHtml').onclick=async()=>{
+document.getElementById('bHtml').onclick=()=>{
   renderDoc();
-  const r=await dl(stamp()+'-projekt.html',docStandalone());
-  if(r==='ext'){ const ok=await dl(stamp()+'-projekt.md',docMD(LAST));
-    if(ok) toast('HTML niedostępny w tym widoku — zapisano .md'); }
-  else if(r===true) toast('Otwórz plik w przeglądarce i Ctrl+P → zapisz jako PDF');
+  dl(stamp()+'-projekt.html',docStandalone());
+  setTimeout(()=>toast('Otwórz plik w przeglądarce i Ctrl+P → zapisz jako PDF'),1500);
 };
-document.getElementById('bPdf').onclick=async()=>{
+document.getElementById('bPdf').onclick=()=>{
   const pdf=toPDF(allSheets(LAST.G),{title:'Blaszak — rysunki wykonawcze'});
-  const r=await dl(stamp()+'-rysunki.pdf',pdf.buffer);
-  if(r==='ext'){
-    const svgs=allSheets(LAST.G).map((d,i)=>'<!-- '+(d.meta.title||i)+' -->\n'+toSVG(d)).join('\n');
-    const ok=await dl(stamp()+'-rysunki.svg',svgs);
-    if(!ok) toast('PDF ani SVG niedostępne — użyj „Dokument .html"');
-  } else if(r===true) toast('5 arkuszy A4: rzut + cztery panele ścienne');
+  dl(stamp()+'-rysunki.pdf',pdf);
+  setTimeout(()=>toast('5 arkuszy A4: rzut + cztery panele ścienne'),1500);
 };
 /* ==========================================================================
    BIBLIOTEKA PROJEKTÓW
@@ -3063,4 +3051,17 @@ document.getElementById('bReset').onclick=()=>{P=structuredClone(DEF);refresh();
   if(a&&a.params&&a.t){ P=mergeDef(a.params);
     setTimeout(()=>toast('Przywrócono ostatni stan z '+LIB.fmtDate(a.t)+' — Reset wraca do domyślnych'),900); } }
 snapAll(); refresh(); rebuild(); renderDoc();
+
+/* samokontrola obliczeń — otwórz stronę z ?test i zajrzyj do konsoli */
+if(new URLSearchParams(location.search).has('test')){
+  const near=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-3, ok=(c,m)=>{console.assert(c,m); if(!c) bad.push(m);}, bad=[];
+  const b=beam(2000,1,1,200);                       // q = 1 N/mm, L = 2 m, L/200
+  ok(near(b.W,2127.66),'beam: W = qL²/8/fyd');
+  ok(near(b.I,99206.3),'beam: I z ugięcia 5qL⁴/384EI ≤ L/200');
+  ok(pick(0,0).n==='RK 20×20×2','pick: najlżejszy profil przy zerowym obciążeniu');
+  ok(pick(1e9,0)===CAT[CAT.length-1],'pick: brak profilu → największy z katalogu');
+  const kg=sn=>{const s0=P.SNOW; P.SNOW=sn; const k=sizing(derive()).list.reduce((t,r)=>t+(r.sec?r.sec.kg:0),0); P.SNOW=s0; return k;};
+  ok(kg(4)>=kg(1),'sizing: więcej śniegu nie daje lżejszej konstrukcji');
+  toast(bad.length?'TEST: '+bad.length+' błędów — konsola':'TEST: obliczenia OK');
+}
 </script>

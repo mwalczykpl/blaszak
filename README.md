@@ -16,6 +16,9 @@ listę materiałów (BOM) z kosztami i generuje rysunki.
 ## Uruchomienie lokalne
 Jeden plik bez zależności i bez budowania — pobierz `index.html` i otwórz w przeglądarce.
 
+## Samokontrola obliczeń
+Dopisz `?test` do adresu (np. https://mwalczykpl.github.io/blaszak/?test). Komunikat „TEST: obliczenia OK” potwierdza wzory na zginanie, ugięcie i dobór profili.
+
 ## Uwaga
 Narzędzie pomocnicze do planowania. Wyniki nie zastępują projektu konstrukcyjnego
 ani obliczeń uprawnionego konstruktora.
